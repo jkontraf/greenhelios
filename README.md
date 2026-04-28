@@ -9,7 +9,7 @@ This archive contains the **polished UI layer** on top of the original `test02` 
 
 | Area | Before | After |
 |---|---|---|
-| **Icons** | Unicode symbols (◔ ◉ ▥ ▤ ◌ ⚙ ◫ ▾ 🛏 🛁 👥 🔥 ✉) | Inline SVG sprite with ~35 Lucide-style icons (`fragments/icons.html`) |
+| **Icons** | Unicode symbols | Inline SVG sprite with ~35 Lucide-style icons (`fragments/icons.html`) |
 | **Brand logo** | Empty `<div class="brand-mark">` placeholder | Real gradient SVG swirl mark (sidebar **and** login page) |
 | **Topbar** | Hardcoded `"Signed In User"` + icon logout | Pill with avatar initial + user name (from `#httpServletRequest.userPrincipal.name`) + dropdown menu (Profile · Settings · Sign out) |
 | **Add Property / Add Transaction** | Centered modal | Right-side slide-in **drawer** with slide animation + blurred backdrop |
