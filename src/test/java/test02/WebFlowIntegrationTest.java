@@ -1,0 +1,411 @@
+package test02;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import test02.model.Notification;
+import test02.model.Property;
+import test02.model.User;
+import test02.repository.ExpenseRepository;
+import test02.repository.IncomeRepository;
+import test02.repository.NotificationRepository;
+import test02.repository.PropertyRepository;
+import test02.repository.UserRepository;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class WebFlowIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private PropertyRepository propertyRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private IncomeRepository incomeRepository;
+
+    @Autowired
+    private ExpenseRepository expenseRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @BeforeEach
+    void cleanState() {
+        notificationRepository.deleteAll();
+        incomeRepository.deleteAll();
+        expenseRepository.deleteAll();
+        propertyRepository.deleteAll();
+        userRepository.deleteAll();
+    }
+
+    @Test
+    void unauthenticatedDashboardRedirectsToLogin() throws Exception {
+        mockMvc.perform(get("/dashboard"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    void persistedAdminCanLoginUsingFormFlow() throws Exception {
+        userRepository.save(new User("admin@greenhelios.local", passwordEncoder.encode("dev-admin-change-me"), "ADMIN", true));
+
+        mockMvc.perform(formLogin("/login")
+                        .user("username", "admin@greenhelios.local")
+                        .password("password", "dev-admin-change-me"))
+                .andExpect(authenticated().withUsername("admin@greenhelios.local"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void reportsPageRendersForAuthenticatedUser() throws Exception {
+        userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+        mockMvc.perform(get("/reports"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reports"))
+                .andExpect(model().attributeExists("reportsSnapshot"))
+                .andExpect(model().attributeExists("reportsTransactions"))
+                .andExpect(model().attributeExists("reportsExpenseChartData"))
+                .andExpect(model().attributeExists("reportsDailyChartData"))
+                .andExpect(model().attributeExists("transactionForm"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void postReportsTransactionSucceedsWithValidInput() throws Exception {
+        User user = userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = new Property(
+                null, "Integration Property", "Athens", "Residential",
+                "80 sqm", "Occupied", new BigDecimal("1000"), "A", 2, 1, 2, "property-card__image--one", user
+        );
+        property = propertyRepository.save(property);
+
+        mockMvc.perform(post("/reports/transactions")
+                        .with(csrf())
+                        .param("type", "INCOME")
+                        .param("propertyId", property.getId().toString())
+                        .param("category", "Booking")
+                        .param("date", "2026-04-23")
+                        .param("amount", "250.00")
+                        .param("description", "Integration income"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/reports"));
+
+        assertThat(incomeRepository.findAll()).hasSize(1);
+        assertThat(notificationRepository.findTop50ByUserIdOrderByCreatedAtDescIdDesc(user.getId()))
+                .anyMatch(notification -> "Transaction Added".equals(notification.getTitle()));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void postReportsTransactionRejectsInvalidType() throws Exception {
+        User user = userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Invalid Type Property", "Athens", "Residential",
+                "90 sqm", "Occupied", new BigDecimal("1000"), "A", 2, 1, 2, "property-card__image--one", user
+        ));
+
+        mockMvc.perform(post("/reports/transactions")
+                        .with(csrf())
+                        .param("type", "HACK")
+                        .param("propertyId", property.getId().toString())
+                        .param("category", "Booking")
+                        .param("date", "2026-04-23")
+                        .param("amount", "250.00")
+                        .param("description", "Invalid type"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/reports"));
+
+        assertThat(incomeRepository.findAll()).isEmpty();
+        assertThat(expenseRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void dashboardRendersWithExpectedModelData() throws Exception {
+        userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+        mockMvc.perform(get("/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("dashboard"))
+                .andExpect(model().attributeExists("dashboardTotalIncome"))
+                .andExpect(model().attributeExists("dashboardTotalExpenses"))
+                .andExpect(model().attributeExists("dashboardNetBalance"))
+                .andExpect(model().attributeExists("dashboardTransactionCount"))
+                .andExpect(model().attributeExists("dashboardRecentTransactions"))
+                .andExpect(model().attributeExists("dashboardExpenseChartData"))
+                .andExpect(model().attributeExists("dashboardDailyChartData"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void propertiesFlowSmokeCoverage() throws Exception {
+        User user = userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+        mockMvc.perform(get("/properties"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("properties"))
+                .andExpect(model().attributeExists("properties"));
+
+        mockMvc.perform(post("/properties/add")
+                        .with(csrf())
+                        .param("title", "Smoke Property")
+                        .param("location", "Thessaloniki")
+                        .param("category", "Residential")
+                        .param("area", "70 sqm")
+                        .param("status", "Occupied")
+                        .param("revenue", "900")
+                        .param("energyClass", "A")
+                        .param("bedrooms", "2")
+                        .param("bathrooms", "1")
+                        .param("occupants", "2"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/properties"));
+
+        List<Property> all = propertyRepository.findAll();
+        assertThat(all).hasSize(1);
+        assertThat(notificationRepository.findTop50ByUserIdOrderByCreatedAtDescIdDesc(user.getId()))
+                .anyMatch(notification -> "Property Created".equals(notification.getTitle()));
+    }
+
+    @Test
+    @WithMockUser(username = "owner-a@test.local", roles = {"ADMIN"})
+    void propertiesPageShowsOnlyAuthenticatedUsersProperties() throws Exception {
+        User ownerA = userRepository.save(new User("owner-a@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        User ownerB = userRepository.save(new User("owner-b@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+
+        propertyRepository.save(new Property(
+                null, "Owner A Property", "Athens", "Residential",
+                "80 sqm", "Occupied", new BigDecimal("1000"), "A", 2, 1, 2, "property-card__image--one", ownerA
+        ));
+        propertyRepository.save(new Property(
+                null, "Owner B Property", "Patras", "Residential",
+                "90 sqm", "Vacant", new BigDecimal("1200"), "B", 2, 1, 0, "property-card__image--one", ownerB
+        ));
+
+        mockMvc.perform(get("/properties"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("totalProperties", 1L));
+    }
+
+    @Test
+    @WithMockUser(username = "owner-a@test.local", roles = {"ADMIN"})
+    void reportsTransactionRejectsPropertyOwnedByDifferentUser() throws Exception {
+        User ownerA = userRepository.save(new User("owner-a@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        User ownerB = userRepository.save(new User("owner-b@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property otherUsersProperty = propertyRepository.save(new Property(
+                null, "Owner B Property", "Patras", "Residential",
+                "90 sqm", "Occupied", new BigDecimal("1200"), "B", 2, 1, 2, "property-card__image--one", ownerB
+        ));
+
+        mockMvc.perform(post("/reports/transactions")
+                        .with(csrf())
+                        .param("type", "INCOME")
+                        .param("propertyId", otherUsersProperty.getId().toString())
+                        .param("category", "Booking")
+                        .param("date", "2026-04-23")
+                        .param("amount", "250.00")
+                        .param("description", "Cross-owner income"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/reports"));
+
+        assertThat(incomeRepository.findAll()).isEmpty();
+        assertThat(ownerA.getEmail()).isEqualTo("owner-a@test.local");
+    }
+
+    @Test
+    @WithMockUser(username = "profile@test.local", roles = {"ADMIN"})
+    void profilePageLoadsPersistedUserData() throws Exception {
+        User user = new User("profile@test.local", passwordEncoder.encode("x"), "ADMIN", true);
+        user.setFirstName("Maria");
+        user.setLastName("Papadaki");
+        user.setCurrency("EUR (€) - Euro");
+        user.setLanguage("English (US)");
+        user.setTimezone("UTC (Coordinated Universal Time)");
+        user.setDateFormat("DD/MM/YYYY");
+        userRepository.save(user);
+
+        mockMvc.perform(get("/profile"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("profile"))
+                .andExpect(model().attributeExists("profileForm"))
+                .andExpect(model().attribute("profileEmail", "profile@test.local"));
+    }
+
+    @Test
+    @WithMockUser(username = "profile-update@test.local", roles = {"ADMIN"})
+    void profileUpdatePersistsAndRedirects() throws Exception {
+        User user = userRepository.save(new User("profile-update@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+
+        mockMvc.perform(post("/profile")
+                        .with(csrf())
+                        .param("firstName", "Elena")
+                        .param("lastName", "Nikolaou")
+                        .param("currency", "USD ($) - US Dollar")
+                        .param("language", "English (US)")
+                        .param("timezone", "Europe/Athens")
+                        .param("dateFormat", "YYYY-MM-DD"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/profile"));
+
+        User persisted = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(persisted.getFirstName()).isEqualTo("Elena");
+        assertThat(persisted.getLastName()).isEqualTo("Nikolaou");
+        assertThat(persisted.getCurrency()).isEqualTo("USD ($) - US Dollar");
+        assertThat(persisted.getTimezone()).isEqualTo("Europe/Athens");
+    }
+
+    @Test
+    @WithMockUser(username = "settings@test.local", roles = {"ADMIN"})
+    void settingsPageLoadsPersistedValues() throws Exception {
+        User user = new User("settings@test.local", passwordEncoder.encode("x"), "ADMIN", true);
+        user.setLanguage("Greek (GR)");
+        user.setEmailProductUpdates(true);
+        user.setEmailSecurityAlerts(false);
+        user.setEmailBillingReports(true);
+        user.setEmailTaskReminders(false);
+        user.setPushDirectMessages(true);
+        user.setPushMentions(true);
+        userRepository.save(user);
+
+        mockMvc.perform(get("/settings"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("settings"))
+                .andExpect(model().attributeExists("settingsForm"));
+    }
+
+    @Test
+    @WithMockUser(username = "settings-update@test.local", roles = {"ADMIN"})
+    void settingsUpdatePersistsAndRedirects() throws Exception {
+        User user = userRepository.save(new User("settings-update@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+
+        mockMvc.perform(post("/settings")
+                        .with(csrf())
+                        .param("language", "Greek (GR)")
+                        .param("emailProductUpdates", "true")
+                        .param("emailSecurityAlerts", "true")
+                        .param("emailBillingReports", "false")
+                        .param("emailTaskReminders", "true")
+                        .param("pushDirectMessages", "false")
+                        .param("pushMentions", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/settings"));
+
+        User persisted = userRepository.findById(user.getId()).orElseThrow();
+        assertThat(persisted.getLanguage()).isEqualTo("Greek (GR)");
+        assertThat(persisted.isEmailProductUpdates()).isTrue();
+        assertThat(persisted.isEmailSecurityAlerts()).isTrue();
+        assertThat(persisted.isEmailBillingReports()).isFalse();
+        assertThat(persisted.isEmailTaskReminders()).isTrue();
+        assertThat(persisted.isPushDirectMessages()).isFalse();
+        assertThat(persisted.isPushMentions()).isTrue();
+    }
+
+    @Test
+    @WithMockUser(username = "settings-invalid@test.local", roles = {"ADMIN"})
+    void settingsUpdateValidationErrorRerendersSafely() throws Exception {
+        userRepository.save(new User("settings-invalid@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+
+        mockMvc.perform(post("/settings")
+                        .with(csrf())
+                        .param("language", ""))
+                .andExpect(status().isOk())
+                .andExpect(view().name("settings"))
+                .andExpect(model().attributeHasFieldErrors("settingsForm", "language"));
+    }
+
+    @Test
+    @WithMockUser(username = "notifications@test.local", roles = {"ADMIN"})
+    void notificationsPageLoadsPersistedUserScopedNotifications() throws Exception {
+        User currentUser = userRepository.save(new User("notifications@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        User otherUser = userRepository.save(new User("other-notifications@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+
+        notificationRepository.save(new Notification(
+                currentUser,
+                "Settings Updated",
+                "Your account settings were saved successfully.",
+                "notification-item__icon--green",
+                "⚙",
+                LocalDateTime.now()
+        ));
+        notificationRepository.save(new Notification(
+                otherUser,
+                "Other User Notification",
+                "This should not be visible for current user.",
+                "notification-item__icon--blue",
+                "ℹ",
+                LocalDateTime.now()
+        ));
+
+        mockMvc.perform(get("/notifications"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("notifications"))
+                .andExpect(model().attributeExists("notifications"))
+                .andExpect(model().attribute("hasNotifications", true))
+                .andExpect(model().attribute("notificationCount", 1));
+    }
+
+    @Test
+    @WithMockUser(username = "notifications-empty@test.local", roles = {"ADMIN"})
+    void notificationsPageHandlesEmptyState() throws Exception {
+        User user = new User("notifications-empty@test.local", passwordEncoder.encode("x"), "ADMIN", true);
+        user.setEmailProductUpdates(false);
+        user.setEmailSecurityAlerts(false);
+        user.setEmailBillingReports(false);
+        user.setEmailTaskReminders(false);
+        user.setPushDirectMessages(false);
+        user.setPushMentions(false);
+        userRepository.save(user);
+
+        mockMvc.perform(get("/notifications"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("notifications"))
+                .andExpect(model().attribute("hasNotifications", false));
+    }
+
+    @Test
+    @WithMockUser(username = "help@test.local", roles = {"ADMIN"})
+    void helpCenterRendersWithDefaultKnowledgeTopics() throws Exception {
+        mockMvc.perform(get("/help-center"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("help-center"))
+                .andExpect(model().attributeExists("helpArticles"))
+                .andExpect(model().attribute("helpHasResults", true));
+    }
+
+    @Test
+    @WithMockUser(username = "help-search@test.local", roles = {"ADMIN"})
+    void helpCenterSearchNoResultsRendersSafeEmptyState() throws Exception {
+        mockMvc.perform(get("/help-center").param("q", "zzzz-no-topic"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("help-center"))
+                .andExpect(model().attribute("helpHasResults", false))
+                .andExpect(model().attribute("helpResultCount", 0));
+    }
+}

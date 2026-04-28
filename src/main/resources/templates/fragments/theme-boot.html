@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<!--
+  Head boot script — applies persisted theme BEFORE CSS renders
+  to prevent flash-of-unstyled-content (FOUC) when dark mode is on.
+  Include with: <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+-->
+<script th:fragment="theme-boot">
+  (function () {
+    try {
+      var t = localStorage.getItem('gh-theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    } catch (e) {}
+  })();
+</script>
+</head>
+</html>

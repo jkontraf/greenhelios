@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREEN HELIOS | Login</title>
+
+  <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  />
+  <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+  />
+
+  <style>
+    :root {
+      --gh-bg: #f4f5f7;
+      --gh-panel: #ffffff;
+      --gh-border: #d6dfeb;
+      --gh-text: #121826;
+      --gh-muted: #70819a;
+      --gh-primary: #4a7cff;
+      --gh-primary-dark: #3d6de8;
+      --gh-shadow: 0 10px 24px rgba(74, 124, 255, 0.18);
+      --gh-radius-lg: 18px;
+      --gh-radius-md: 12px;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--gh-bg);
+      color: var(--gh-text);
+    }
+
+    .login-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 46.5% 53.5%;
+      background: #ffffff;
+    }
+
+    .login-visual {
+      position: relative;
+      overflow: hidden;
+      background-color: #0a1020;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .login-visual::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(8, 12, 24, 0.10) 0%,
+        rgba(8, 12, 24, 0.05) 55%,
+        rgba(8, 12, 24, 0.18) 100%
+      );
+    }
+
+    .brand-wrap {
+      position: absolute;
+      top: 36px;
+      left: 40px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark-svg {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 10px rgba(77, 124, 255, 0.35));
+    }
+
+    .brand-name {
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+
+    .login-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #ffffff;
+      padding: 104px 56px 28px;
+    }
+
+    .login-panel-inner {
+      width: 100%;
+      max-width: 390px;
+      margin: 0 auto;
+      padding-top: 0;
+    }
+
+    .eyebrow {
+      color: var(--gh-primary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 0.6rem;
+    }
+
+    .login-title {
+      font-size: 2.15rem;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      font-weight: 800;
+      margin-bottom: 1.15rem;
+    }
+
+    .login-subtitle {
+      color: var(--gh-muted);
+      font-size: 0.95rem;
+      line-height: 1.55;
+      margin-bottom: 2rem;
+    }
+
+    .form-label {
+      color: var(--gh-muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+      margin-bottom: 0.45rem;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .field-link {
+      color: var(--gh-primary);
+      font-size: 0.9rem;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .field-link:hover { text-decoration: underline; }
+
+    .input-group-clean {
+      border: 1px solid var(--gh-border);
+      border-radius: var(--gh-radius-md);
+      background: #f8fbff;
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .input-group-clean:focus-within {
+      border-color: var(--gh-primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(74, 124, 255, 0.12);
+    }
+
+    .input-group-clean .form-control {
+      border: 0;
+      background: transparent;
+      padding: 0.82rem 1rem;
+      box-shadow: none !important;
+      font-size: 0.95rem;
+    }
+
+    .input-group-clean .form-control::placeholder { color: #9ba8bc; }
+
+    .input-group-clean .input-group-text {
+      border: 0;
+      background: transparent;
+      color: #9ba8bc;
+      padding-right: 1rem;
+      padding-left: 0.25rem;
+    }
+
+    .toggle-password-btn {
+      border: 0;
+      background: transparent;
+      color: #9ba8bc;
+      padding: 0 1rem 0 0.5rem;
+    }
+
+    .toggle-password-btn:hover { color: var(--gh-primary); }
+
+    .form-check-label {
+      color: var(--gh-muted);
+      font-size: 0.93rem;
+    }
+
+    .form-check-input:checked {
+      background-color: var(--gh-primary);
+      border-color: var(--gh-primary);
+    }
+
+    .btn-login {
+      background: var(--gh-primary);
+      border: 0;
+      color: #fff;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 0.88rem 1.25rem;
+      box-shadow: var(--gh-shadow);
+    }
+
+    .btn-login:hover {
+      background: var(--gh-primary-dark);
+      color: #fff;
+    }
+
+    .signup-text {
+      color: var(--gh-muted);
+      font-size: 0.92rem;
+      text-align: center;
+      margin-top: 1.35rem;
+    }
+
+    .signup-text a {
+      color: var(--gh-primary);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .signup-text a:hover { text-decoration: underline; }
+
+    .login-footer {
+      width: 100%;
+      max-width: 820px;
+      margin: 42px auto 0;
+      padding-top: 22px;
+      border-top: 1px solid #dde4ee;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 24px;
+      color: #8a96a8;
+      font-size: 0.82rem;
+    }
+
+    .login-footer a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .login-footer a:hover { color: var(--gh-primary); }
+
+    @media (max-width: 992px) {
+      .login-shell { grid-template-columns: 1fr; }
+      .login-visual { min-height: 260px; }
+      .brand-wrap { top: 28px; left: 28px; }
+      .login-panel { padding: 36px 20px 24px; }
+      .login-panel-inner { max-width: 500px; }
+      .login-title { font-size: 2.35rem; }
+    }
+
+    @media (max-width: 576px) {
+      .login-title { font-size: 2rem; }
+      .login-footer { gap: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+<main class="login-shell">
+
+  <section
+          class="login-visual"
+          th:style="|background-image: url('@{/images/section.jpg}');|"
+          style="background-image: url('/images/section.jpg');"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg-green-helios-login" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%"  stop-color="#14B8A6"/>
+          <stop offset="55%" stop-color="#3B82F6"/>
+          <stop offset="100%" stop-color="#6366F1"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="brand-wrap">
+      <svg class="brand-mark-svg" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="22" fill="url(#lg-green-helios-login)"/>
+        <path d="M24 10 c -7 0 -12 5 -12 12 s 5 11 11 11 c 5 0 9 -3 10 -8 h -9 v -3 h 14 v 1 c 0 9 -7 16 -16 16 s -16 -7 -16 -16 s 7 -16 16 -16 c 6 0 11 3 14 8 l -3 2 c -2 -3 -6 -6 -10 -6 z"
+              fill="#fff" opacity=".92"/>
+      </svg>
+      <span class="brand-name">GREEN HELIOS</span>
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-panel-inner">
+      <div class="eyebrow">Welcome back</div>
+      <h1 class="login-title">Log In to<br />Your Account</h1>
+      <p class="login-subtitle">
+        Manage your property portfolio's energy efficiency.
+      </p>
+
+      <form th:action="@{/login}" method="post" class="mt-4">
+
+        <input type="hidden"
+               th:name="${_csrf.parameterName}"
+               th:value="${_csrf.token}" />
+
+        <div th:if="${param.error != null}" class="alert alert-danger py-2 small">
+          Invalid email or password.
+        </div>
+
+        <div th:if="${param.logout != null}" class="alert alert-success py-2 small">
+          You have been signed out successfully.
+        </div>
+
+        <div class="mb-3">
+          <label for="email" class="form-label">Email Address</label>
+          <div class="input-group input-group-clean">
+            <input
+                    type="email"
+                    id="email"
+                    name="username"
+                    class="form-control"
+                    placeholder="name@company.com"
+                    required
+            />
+            <span class="input-group-text">
+              <i class="bi bi-envelope-fill"></i>
+            </span>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="field-row mb-2">
+            <label for="password" class="form-label mb-0">Password</label>
+            <a th:href="@{/help-center}" class="field-link">Forgot password?</a>
+          </div>
+
+          <div class="input-group input-group-clean">
+            <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-control"
+                    placeholder="········"
+                    required
+            />
+            <button
+                    class="toggle-password-btn"
+                    type="button"
+                    id="togglePassword"
+                    aria-label="Toggle password visibility"
+            >
+              <i class="bi bi-eye-slash"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-check mb-4">
+          <input
+                  class="form-check-input"
+                  type="checkbox"
+                  value="true"
+                  id="rememberMe"
+                  name="remember-me"
+          />
+          <label class="form-check-label" for="rememberMe">
+            Keep me logged in for 30 days
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-login w-100">
+          Sign In <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+
+        <p class="signup-text">
+          Don't have an account yet? <a th:href="@{/help-center}">Sign up</a>
+        </p>
+
+      </form>
+    </div>
+
+    <footer class="login-footer">
+      <span>© 2026 Meduza Inc. All rights reserved.</span>
+      <a th:href="@{/help-center}">Privacy Policy</a>
+      <a th:href="@{/help-center}">Terms of Service</a>
+      <a th:href="@{/help-center}">Contact Support</a>
+    </footer>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const togglePasswordBtn = document.getElementById('togglePassword');
+  const passwordInput = document.getElementById('password');
+
+  if (togglePasswordBtn && passwordInput) {
+    togglePasswordBtn.addEventListener('click', function () {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      this.innerHTML = isPassword
+        ? '<i class="bi bi-eye"></i>'
+        : '<i class="bi bi-eye-slash"></i>';
+    });
+  }
+</script>
+</body>
+</html>

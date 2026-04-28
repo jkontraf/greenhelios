@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server Error</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f7f8fb; color: #1f2937; margin: 0; }
+    .wrap { max-width: 720px; margin: 80px auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 32px; }
+    h1 { margin-top: 0; font-size: 28px; }
+    p { line-height: 1.5; color: #4b5563; }
+    .actions { margin-top: 20px; display: flex; gap: 10px; }
+    a { text-decoration: none; padding: 10px 14px; border-radius: 8px; border: 1px solid #d1d5db; color: #111827; }
+    a.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <h1>500 - Something went wrong</h1>
+  <p>An unexpected error occurred. Please try again in a moment.</p>
+  <div class="actions">
+    <a class="primary" th:href="@{/dashboard}">Back to Dashboard</a>
+    <a th:href="@{/help-center}">Help Center</a>
+  </div>
+</main>
+</body>
+</html>

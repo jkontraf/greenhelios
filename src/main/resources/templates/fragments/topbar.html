@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="topbar" th:fragment="topbar(pageTitle, pageSubtitle)">
+
+  <div class="topbar__left">
+    <div class="topbar__title" th:text="${pageTitle}">Dashboard</div>
+    <div class="topbar__subtitle"
+         th:if="${pageSubtitle != null and !pageSubtitle.isEmpty()}"
+         th:text="${pageSubtitle}">
+    </div>
+  </div>
+
+  <div class="topbar__actions">
+
+    <div class="topbar-profile" id="topbarProfile" tabindex="0" aria-haspopup="true" aria-expanded="false"
+         th:with="displayName=${#authentication != null and #authentication.name != null ? #authentication.name : 'Signed In User'},
+                  initial=${#authentication != null and #authentication.name != null and !#authentication.name.isEmpty() ? #authentication.name.substring(0,1).toUpperCase() : 'U'}">
+      <span class="topbar-profile__avatar" aria-hidden="true">
+        <span class="topbar-profile__initial" th:text="${initial}">K</span>
+      </span>
+      <span class="topbar-profile__name" th:text="${displayName}">Kostas Papadopoulos</span>
+      <svg class="lc topbar-profile__arrow" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+
+      <div class="topbar-profile__menu" id="topbarProfileMenu" role="menu">
+        <a th:href="@{/profile}" class="topbar-profile__menu-item" role="menuitem">
+          <svg class="lc" aria-hidden="true"><use href="#i-user"/></svg>
+          <span>Profile</span>
+        </a>
+        <a th:href="@{/settings}" class="topbar-profile__menu-item" role="menuitem">
+          <svg class="lc" aria-hidden="true"><use href="#i-settings"/></svg>
+          <span>Settings</span>
+        </a>
+
+        <form th:action="@{/logout}" method="post" style="margin:0;">
+          <input type="hidden"
+                 th:name="${_csrf.parameterName}"
+                 th:value="${_csrf.token}" />
+          <button type="submit"
+                  class="topbar-profile__menu-item topbar-profile__menu-item--danger"
+                  role="menuitem">
+            <svg class="lc" aria-hidden="true"><use href="#i-logout"/></svg>
+            <span>Logout</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</header>
+
+<script>
+  (function () {
+    var wrap = document.getElementById('topbarProfile');
+    if (!wrap) return;
+    function close() {
+      wrap.classList.remove('is-open');
+      wrap.setAttribute('aria-expanded', 'false');
+    }
+    function toggle(e) {
+      e.stopPropagation();
+      var open = wrap.classList.toggle('is-open');
+      wrap.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    wrap.addEventListener('click', toggle);
+    wrap.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { toggle(e); }
+      if (e.key === 'Escape') { close(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!wrap.contains(e.target)) close();
+    });
+
+  })();
+</script>
+</body>
+</html>

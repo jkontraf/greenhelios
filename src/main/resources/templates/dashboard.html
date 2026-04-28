@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREEN HELIOS | Dashboard</title>
+
+  <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  />
+
+  <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+</head>
+<body>
+<div th:replace="~{fragments/icons :: icon-sprite}"></div>
+<div class="app-shell">
+  <div th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></div>
+
+  <div class="app-main">
+    <div th:replace="~{fragments/topbar :: topbar('Dashboard', '')}"></div>
+
+    <main class="dashboard-overview-page">
+
+      <section class="page-head">
+        <div>
+          <h1 class="page-head__title">Financial Overview</h1>
+          <p class="page-head__subtitle">
+            Track your property revenue and expenses in real-time.
+          </p>
+        </div>
+
+        <div class="segment">
+          <a class="segment__btn"
+             th:href="@{/dashboard(period='month')}"
+             th:classappend="${dashboardSelectedPeriod == 'month'} ? ' segment__btn--active' : ''">Month</a>
+          <a class="segment__btn"
+             th:href="@{/dashboard(period='quarter')}"
+             th:classappend="${dashboardSelectedPeriod == 'quarter'} ? ' segment__btn--active' : ''">Quarter</a>
+          <a class="segment__btn"
+             th:href="@{/dashboard(period='year')}"
+             th:classappend="${dashboardSelectedPeriod == 'year'} ? ' segment__btn--active' : ''">Year</a>
+        </div>
+      </section>
+
+      <section class="hero-banner">
+        <div class="hero-banner__right">
+          <div class="hero-banner__image"></div>
+          <div class="hero-banner__sale-text">DREAM<br/>HOME FOR<br/>SALE</div>
+        </div>
+        <div class="hero-banner__left">
+          <h2>Discover elite<br/>properties</h2>
+          <a class="btn btn-light hero-banner__cta" th:href="@{/help-center#support-info}">
+            Learn more
+            <svg class="lc lc--sm" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+          </a>
+        </div>
+        <div class="hero-banner__dots" aria-hidden="true">
+          <span class="hero-banner__dot hero-banner__dot--active"></span>
+          <span class="hero-banner__dot"></span>
+          <span class="hero-banner__dot"></span>
+          <span class="hero-banner__dot"></span>
+        </div>
+        <div class="hero-banner__arrows" aria-hidden="true">
+          <span class="hero-banner__arrow"><svg class="lc lc--sm"><use href="#i-chevron-left"/></svg></span>
+          <span class="hero-banner__arrow"><svg class="lc lc--sm"><use href="#i-chevron-right"/></svg></span>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <article class="stat-card">
+          <div class="stat-card__row">
+            <div class="stat-card__icon stat-card__icon--purple"><svg class="lc"><use href="#i-wallet"/></svg></div>
+            <span class="stat-card__trend stat-card__trend--green"><svg class="lc"><use href="#i-arrow-up"/></svg> 12.5%</span>
+          </div>
+          <div class="stat-card__label">Total Income</div>
+          <div class="stat-card__value" th:text="${dashboardTotalIncome}">$24,500.00</div>
+          <div class="stat-card__meta" th:text="${dashboardRangeLabel}">Last 30 days</div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-card__row">
+            <div class="stat-card__icon stat-card__icon--red"><svg class="lc"><use href="#i-receipt"/></svg></div>
+            <span class="stat-card__trend stat-card__trend--red"><svg class="lc"><use href="#i-arrow-down"/></svg> 2.1%</span>
+          </div>
+          <div class="stat-card__label">Total Expenses</div>
+          <div class="stat-card__value" th:text="${dashboardTotalExpenses}">$4,250.00</div>
+          <div class="stat-card__meta" th:text="${dashboardRangeLabel}">Last 30 days</div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-card__row">
+            <div class="stat-card__icon stat-card__icon--green"><svg class="lc"><use href="#i-money-bag"/></svg></div>
+            <span class="stat-card__trend stat-card__trend--blue"><svg class="lc"><use href="#i-arrow-up"/></svg> +18% YOY</span>
+          </div>
+          <div class="stat-card__label">Net Profit</div>
+          <div class="stat-card__value" th:text="${dashboardNetBalance}">$20,250.00</div>
+          <div class="stat-card__meta">Income minus expenses</div>
+        </article>
+      </section>
+
+      <section class="charts-grid">
+        <article class="panel-card">
+          <div class="panel-card__title">Expense Breakdown</div>
+          <div class="panel-card__subtitle" style="margin-top: 4px;">
+            Distribution of operational costs
+          </div>
+
+          <div style="height: 240px;">
+            <canvas id="expenseChart"></canvas>
+          </div>
+
+          <div class="mini-legend">
+            <span th:if="${dashboardExpenseChartData == null or #lists.isEmpty(dashboardExpenseChartData.labels)}">
+              <i class="dot dot--blue"></i> No expense data
+            </span>
+            <span th:each="label, stat : ${dashboardExpenseChartData != null ? dashboardExpenseChartData.labels : T(java.util.Collections).emptyList()}"
+                  th:if="${dashboardExpenseChartData != null and !#lists.isEmpty(dashboardExpenseChartData.labels)}">
+              <i class="dot"
+                 th:classappend="${stat.index % 3 == 0 ? ' dot--blue' : (stat.index % 3 == 1 ? ' dot--yellow' : ' dot--teal')}"></i>
+              <span th:text="${label}">Category</span>
+            </span>
+          </div>
+        </article>
+
+        <article class="panel-card">
+          <div class="panel-card__head">
+            <div>
+              <div class="panel-card__title">Monthly Financial</div>
+            </div>
+            <form class="dashboard-month-form" th:action="@{/dashboard}" method="get">
+              <input type="hidden" name="period" value="month" />
+              <select class="panel-dropdown dashboard-month-select"
+                      name="month"
+                      aria-label="Select month"
+                      onchange="this.form.submit()">
+                <option th:each="option : ${dashboardMonthOptions}"
+                        th:value="${option.value}"
+                        th:text="${option.label}"
+                        th:selected="${option.value == dashboardSelectedMonth}">
+                  January
+                </option>
+              </select>
+            </form>
+          </div>
+
+          <div style="height: 260px;">
+            <canvas id="financialChart"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel-card">
+        <div class="table-head">
+          <div>
+            <h3 class="table-head__title">Recent Transactions</h3>
+            <p class="table-head__subtitle">
+              Latest 5 financial activities across all properties
+            </p>
+          </div>
+          <a th:href="@{/reports}" class="view-all">View All <svg class="lc lc--sm"><use href="#i-arrow-right"/></svg></a>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table app-table align-middle mb-0">
+            <thead>
+            <tr>
+              <th>Transaction Details</th>
+              <th>Category</th>
+              <th>Date</th>
+              <th>Property</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${!dashboardHasTransactions}">
+              <td colspan="6" class="text-center text-muted py-4">
+                No transactions yet. Add transactions from Reports to populate this table.
+              </td>
+            </tr>
+            <tr th:each="tx : ${dashboardRecentTransactions}">
+              <td>
+                <div class="reports-table-main" th:text="${tx.description}">Booking Payout #8832</div>
+                <div class="reports-table-sub" th:text="${tx.type == 'INCOME' ? 'Income transaction' : 'Expense transaction'}">Ref: ID-263848</div>
+              </td>
+              <td><span class="pill"
+                        th:classappend="${tx.type == 'INCOME'} ? ' pill--purple' : ' pill--yellow'"
+                        th:text="${tx.type == 'INCOME' ? 'Income' : 'Expense'}">Income</span></td>
+              <td th:text="${tx.date != null ? #temporals.format(tx.date, 'MMM dd, yyyy') : '-'}">Oct 24, 2023</td>
+              <td th:text="${tx.propertyTitle}">Seaside Villa #305</td>
+              <td class="amount"
+                  th:classappend="${tx.type == 'INCOME'} ? ' amount--pos' : ' amount--neg'"
+                  th:text="${(tx.type == 'INCOME' ? '+' : '-') + '$' + tx.amount}">+$1,240.00</td>
+              <td><span class="status-dot" th:classappend="${tx.type == 'INCOME'} ? ' status-dot--green' : ' status-dot--yellow'"></span></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="page-footer-lite">
+        <span class="page-footer-lite__copy">© 2026 Meduza Inc. All rights reserved.</span>
+        <nav class="page-footer-lite__links">
+          <a th:href="@{/help-center}">Privacy Policy</a>
+          <a th:href="@{/help-center}">Terms of Service</a>
+          <a th:href="@{/help-center}">Contact Support</a>
+        </nav>
+      </footer>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script th:inline="javascript">
+  window.addEventListener('load', function () {
+    const expenseCanvas = document.getElementById('expenseChart');
+    const financialCanvas = document.getElementById('financialChart');
+    const expenseLabels = /*[[${dashboardExpenseChartData != null ? dashboardExpenseChartData.labels : T(java.util.Collections).emptyList()}]]*/ [];
+    const expenseValues = /*[[${dashboardExpenseChartData != null ? dashboardExpenseChartData.values : T(java.util.Collections).emptyList()}]]*/ [];
+    const dailyLabels = /*[[${dashboardDailyChartData != null ? dashboardDailyChartData.labels : T(java.util.Collections).emptyList()}]]*/ [];
+    const dailyValues = /*[[${dashboardDailyChartData != null ? dashboardDailyChartData.values : T(java.util.Collections).emptyList()}]]*/ [];
+    const expensePalette = ['#4a7cff', '#f59e0b', '#22cfe0', '#8b5cf6', '#10b981', '#ef4444'];
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const gridColor = isDark ? 'rgba(255,255,255,.06)' : '#e8edf5';
+    const tickColor = isDark ? '#94A3B8' : '#94a3b8';
+
+    if (expenseCanvas && typeof Chart !== 'undefined') {
+      new Chart(expenseCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: expenseLabels.length > 0 ? expenseLabels : ['No data'],
+          datasets: [{
+            data: expenseValues.length > 0 ? expenseValues : [1],
+            backgroundColor: expenseValues.length > 0
+              ? expenseLabels.map((_, i) => expensePalette[i % expensePalette.length])
+              : ['#e5e7eb'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    if (financialCanvas && typeof Chart !== 'undefined') {
+      const hasDailyData = dailyValues.some(value => Number(value) !== 0);
+      new Chart(financialCanvas, {
+        type: 'bar',
+        data: {
+          labels: hasDailyData && dailyLabels.length > 0 ? dailyLabels : ['No data'],
+          datasets: [{
+            data: hasDailyData ? dailyValues : [0],
+            backgroundColor: '#4a7cff',
+            borderRadius: 8,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: tickColor, font: { size: 11 } }
+            },
+            y: {
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+  });
+</script>
+</body>
+</html>

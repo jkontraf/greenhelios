@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREEN HELIOS | Properties</title>
+
+  <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+  />
+
+  <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+</head>
+<body>
+<div th:replace="~{fragments/icons :: icon-sprite}"></div>
+<div class="app-shell">
+  <div th:replace="~{fragments/sidebar :: sidebar('properties')}"></div>
+
+  <div class="app-main">
+    <div th:replace="~{fragments/topbar :: topbar('Properties Settings', 'Manage your property.')}"></div>
+
+    <main class="properties-page-v2">
+
+      <section class="properties-toolbar-v2">
+        <form id="propertiesFilterForm"
+              class="properties-filter-form"
+              th:action="@{/properties}"
+              method="get">
+          <div class="properties-toolbar-v2__search">
+            <button class="properties-toolbar-v2__search-btn"
+                    type="submit"
+                    aria-label="Search properties">
+              <svg class="lc" aria-hidden="true"><use href="#i-search"/></svg>
+            </button>
+            <input type="text"
+                   id="propertiesSearchInput"
+                   name="q"
+                   th:value="${filterQuery}"
+                   placeholder="Search properties..."
+                   aria-label="Search properties"/>
+            <a class="properties-toolbar-v2__search-clear"
+               th:if="${filterQuery != null and !filterQuery.isBlank()}"
+               th:href="@{/properties(status=${selectedStatus}, category=${selectedCategory})}"
+               aria-label="Clear search">×</a>
+          </div>
+          <button class="properties-toolbar-v2__filter"
+                  id="propertiesFilterToggle"
+                  type="button"
+                  aria-controls="propertiesFilterPanel"
+                  th:attr="aria-expanded=${filtersOpen}">
+            <svg class="lc" aria-hidden="true"><use href="#i-filter"/></svg>
+            Filters
+          </button>
+
+          <div class="properties-filter-panel"
+               id="propertiesFilterPanel"
+               th:hidden="${!filtersOpen}">
+            <div class="properties-filter-panel__field">
+              <label for="statusFilter">Status</label>
+              <select id="statusFilter" name="status">
+                <option value="">All statuses</option>
+                <option value="Occupied" th:selected="${selectedStatus == 'Occupied'}">Occupied</option>
+                <option value="Vacant" th:selected="${selectedStatus == 'Vacant'}">Vacant</option>
+                <option value="Maintenance" th:selected="${selectedStatus == 'Maintenance'}">Maintenance</option>
+              </select>
+            </div>
+
+            <div class="properties-filter-panel__field">
+              <label for="categoryFilter">Category</label>
+              <select id="categoryFilter" name="category">
+                <option value="">All categories</option>
+                <option value="Residential" th:selected="${selectedCategory == 'Residential'}">Residential</option>
+                <option value="Commercial" th:selected="${selectedCategory == 'Commercial'}">Commercial</option>
+                <option value="Hospitality" th:selected="${selectedCategory == 'Hospitality'}">Hospitality</option>
+              </select>
+            </div>
+
+            <div class="properties-filter-panel__actions">
+              <a class="btn btn-sm btn-outline-dark" th:href="@{/properties}">Clear</a>
+              <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+            </div>
+          </div>
+        </form>
+        <div class="properties-toolbar-v2__spacer"></div>
+
+        <button class="properties-add-btn-v2"
+                id="openPropertyModal"
+                type="button">
+          <svg class="lc" aria-hidden="true"><use href="#i-plus"/></svg>
+          Add Property
+        </button>
+      </section>
+
+      <section class="properties-kpis-v2">
+        <article class="properties-mini-card">
+          <div class="properties-mini-card__label">Total Properties</div>
+          <div class="properties-mini-card__value"
+               th:text="${totalProperties}">24</div>
+          <div class="properties-mini-card__meta properties-mini-card__meta--green"
+               th:if="${totalProperties > 0}">
+            <svg class="lc"><use href="#i-arrow-up"/></svg> +2 this month
+          </div>
+          <div class="properties-mini-card__icon properties-mini-card__icon--blue">
+            <svg class="lc"><use href="#i-home"/></svg>
+          </div>
+        </article>
+
+        <article class="properties-mini-card">
+          <div class="properties-mini-card__label">Occupancy Rate</div>
+          <div class="properties-mini-card__value"
+               th:text="${occupancyRate + '%'}">92%</div>
+          <div class="properties-mini-card__meta properties-mini-card__meta--green"
+               th:if="${totalProperties > 0}">
+            <svg class="lc"><use href="#i-arrow-up"/></svg> +4.5% vs last month
+          </div>
+          <div class="properties-mini-card__icon properties-mini-card__icon--green">
+            <svg class="lc"><use href="#i-occupancy"/></svg>
+          </div>
+        </article>
+
+        <article class="properties-mini-card">
+          <div class="properties-mini-card__label">Total Revenue</div>
+          <div class="properties-mini-card__value"
+               th:text="${estimatedRevenue}">$142.5k</div>
+          <div class="properties-mini-card__meta" th:if="${totalProperties > 0}">Current Month</div>
+          <div class="properties-mini-card__icon properties-mini-card__icon--purple">
+            <svg class="lc"><use href="#i-wallet"/></svg>
+          </div>
+        </article>
+
+        <article class="properties-mini-card">
+          <div class="properties-mini-card__label">Maintenance</div>
+          <div class="properties-mini-card__value"
+               th:text="${maintenanceCount}">3</div>
+          <div class="properties-mini-card__meta properties-mini-card__meta--orange"
+               th:if="${maintenanceCount > 0}">
+            <svg class="lc"><use href="#i-alert"/></svg> Action required
+          </div>
+          <div class="properties-mini-card__icon properties-mini-card__icon--orange">
+            <svg class="lc"><use href="#i-wrench"/></svg>
+          </div>
+        </article>
+      </section>
+
+      <section class="properties-listing-head-v2">
+        <h2 class="properties-listing-head-v2__title">
+          Active Listings
+          <span class="properties-listing-head-v2__count"
+                th:if="${filtersOpen}"
+                th:text="'(' + ${filteredPropertiesCount} + ')'">(3)</span>
+        </h2>
+        <div class="properties-view-toggle">
+          <button class="properties-view-toggle__btn properties-view-toggle__btn--active"
+                  type="button"
+                  data-properties-view="list"
+                  aria-label="List view"
+                  aria-pressed="true">
+            <svg class="lc lc--sm"><use href="#i-dashboard"/></svg>
+          </button>
+          <button class="properties-view-toggle__btn"
+                  type="button"
+                  data-properties-view="grid"
+                  aria-label="Grid view"
+                  aria-pressed="false">
+            <svg class="lc lc--sm"><use href="#i-home"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <section class="properties-list-v2" id="propertiesList">
+        <div class="properties-empty-state" th:if="${properties.isEmpty()}">
+          No properties match the selected filters.
+        </div>
+        <article class="property-row-card" th:each="property, stat : ${properties}">
+          <div class="property-row-card__image-wrap">
+            <div class="property-row-card__badge"
+                 th:classappend="'property-row-card__badge--' + ${property.statusBadgeClass}"
+                 th:text="${property.status}">
+              Occupied
+            </div>
+
+            <div class="property-row-card__image"
+                 th:classappend="' ' + ${property.imageClass}"></div>
+          </div>
+
+          <div class="property-row-card__main">
+            <div class="property-row-card__top">
+              <div>
+                <h3 class="property-row-card__title"
+                    th:text="${property.title}">Sunset Villa Complex</h3>
+                <p class="property-row-card__location">
+                  <svg class="lc"><use href="#i-pin"/></svg>
+                  <span th:text="${property.location}">1245 Sunset Blvd, Los Angeles, CA</span>
+                </p>
+              </div>
+
+              <div class="property-row-card__price-block">
+                <div class="property-row-card__price"
+                     th:text="${property.formattedRevenue}">$4,500</div>
+                <div class="property-row-card__price-sub">/mo</div>
+                <div class="property-row-card__due"
+                     th:text="${property.status == 'Vacant' ? 'Available now' : property.status == 'Maintenance' ? 'Maintenance scheduled' : 'Occupied'}">Due in 5 days</div>
+              </div>
+            </div>
+
+            <div class="property-row-card__chips">
+              <span class="property-chip">
+                <svg class="lc"><use href="#i-bed"/></svg>
+                <span th:text="${property.bedrooms + ' Beds'}">4 Beds</span>
+              </span>
+              <span class="property-chip">
+                <svg class="lc"><use href="#i-bath"/></svg>
+                <span th:text="${property.bathrooms + ' Baths'}">3 Baths</span>
+              </span>
+              <span class="property-chip">
+                <svg class="lc"><use href="#i-users"/></svg>
+                <span th:text="${property.occupants + ' Occupants'}">4 Occupants</span>
+              </span>
+              <span class="property-chip">
+                <svg class="lc"><use href="#i-ruler"/></svg>
+                <span th:text="${property.area}">2,400 sqft</span>
+              </span>
+            </div>
+
+            <div class="property-row-card__footer">
+              <div class="property-row-card__status-line">
+                <span class="property-row-card__status-dot"
+                      th:classappend="'property-row-card__status-dot--' + ${property.statusBadgeClass}"></span>
+                <span th:text="${property.status != null ? 'Status: ' + property.status : 'Status: Unknown'}">Status: Good condition</span>
+              </div>
+
+              <div class="property-row-card__actions">
+                <a class="btn btn-sm btn-outline-dark"
+                   th:href="@{/properties/edit/{id}(id=${property.id}, page=${currentPage})}">
+                  Details
+                </a>
+
+                <a class="btn btn-sm btn-primary"
+                   th:href="@{/properties/edit/{id}(id=${property.id}, page=${currentPage})}">
+                  Manage
+                </a>
+
+                <form th:action="@{/properties/delete/{id}(id=${property.id})}"
+                      method="post"
+                      class="d-inline">
+                  <input type="hidden" name="page" th:value="${currentPage}" />
+                  <input type="hidden"
+                         th:name="${_csrf.parameterName}"
+                         th:value="${_csrf.token}" />
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="reports-pagination properties-pagination-v2" th:if="${totalPages > 1}">
+        <div class="reports-pagination__info"
+             th:text="'Showing ' + ${properties.size()} + ' properties on page ' + (${currentPage + 1}) + ' of ' + ${totalPages}">
+          Showing 3 properties on page 1 of 2
+        </div>
+
+        <div class="reports-pagination__controls">
+          <a class="reports-page-btn"
+             th:if="${hasPrevious}"
+             th:href="@{/properties(page=${currentPage - 1}, q=${filterQuery}, status=${selectedStatus}, category=${selectedCategory})}"><svg class="lc lc--sm"><use href="#i-chevron-left"/></svg></a>
+
+          <span class="reports-page-btn reports-page-btn--active"
+                th:text="${currentPage + 1}">1</span>
+
+          <a class="reports-page-btn"
+             th:if="${hasNext}"
+             th:href="@{/properties(page=${currentPage + 1}, q=${filterQuery}, status=${selectedStatus}, category=${selectedCategory})}"><svg class="lc lc--sm"><use href="#i-chevron-right"/></svg></a>
+        </div>
+      </section>
+
+      <footer class="page-footer-lite">
+        <span class="page-footer-lite__copy">© 2026 Meduza Inc. All rights reserved.</span>
+        <nav class="page-footer-lite__links">
+          <a th:href="@{/help-center}">Privacy Policy</a>
+          <a th:href="@{/help-center}">Terms of Service</a>
+          <a th:href="@{/help-center}">Contact Support</a>
+        </nav>
+      </footer>
+
+    </main>
+  </div>
+</div>
+
+<div class="property-modal" id="propertyModal" hidden>
+  <div class="property-modal__backdrop" id="closePropertyModalBackdrop"></div>
+
+  <div class="property-modal__panel">
+    <div class="property-modal__header">
+      <h3 id="propertyModalTitle"
+          th:text="${editMode} ? 'Edit Property' : 'Add Property'">
+        Add Property
+      </h3>
+      <button class="property-modal__close"
+              id="closePropertyModalBtn"
+              type="button"><svg class="lc"><use href="#i-close"/></svg></button>
+    </div>
+
+    <form id="propertyForm"
+          th:action="${editMode} ? @{/properties/update} : @{/properties/add}"
+          th:object="${newProperty}"
+          method="post"
+          class="property-modal__form">
+
+      <input type="hidden"
+             th:name="${_csrf.parameterName}"
+             th:value="${_csrf.token}" />
+
+      <input type="hidden" name="page" th:value="${currentPage}" />
+      <input type="hidden" id="propertyId" th:field="*{id}" />
+
+      <div class="property-modal__body">
+
+        <div class="property-modal__field">
+          <label for="title">Property Name</label>
+          <input id="title" th:field="*{title}" type="text"
+                 placeholder="e.g. Sunset Villa Complex" />
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('title')}"
+                th:errors="*{title}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="location">Location</label>
+          <input id="location" th:field="*{location}" type="text"
+                 placeholder="e.g. 1245 Sunset Blvd, Los Angeles, CA" />
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('location')}"
+                th:errors="*{location}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="category">Category</label>
+          <select id="category" th:field="*{category}">
+            <option value="">Select...</option>
+            <option value="Residential">Residential</option>
+            <option value="Commercial">Commercial</option>
+            <option value="Hospitality">Hospitality</option>
+          </select>
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('category')}"
+                th:errors="*{category}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="area">Area</label>
+          <input id="area" th:field="*{area}" type="text"
+                 placeholder="e.g. 2,400 sqft" />
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('area')}"
+                th:errors="*{area}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="status">Status</label>
+          <select id="status" th:field="*{status}">
+            <option value="">Select...</option>
+            <option value="Occupied">Occupied</option>
+            <option value="Vacant">Vacant</option>
+            <option value="Maintenance">Maintenance</option>
+          </select>
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('status')}"
+                th:errors="*{status}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="revenue">Monthly Revenue</label>
+          <div class="property-modal__money">
+            <span>$</span>
+            <input id="revenue" th:field="*{revenue}" type="text"
+                   placeholder="e.g. 4,500" />
+          </div>
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('revenue')}"
+                th:errors="*{revenue}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="dateFrom">Date From</label>
+          <input id="dateFrom" th:field="*{dateFrom}" type="date" />
+        </div>
+
+        <div class="property-modal__field">
+          <label for="dateTo">Date To</label>
+          <input id="dateTo" th:field="*{dateTo}" type="date" />
+        </div>
+
+        <div class="property-modal__field">
+          <label for="energyClass">Energy Class</label>
+          <select id="energyClass" th:field="*{energyClass}">
+            <option value="">Select...</option>
+            <option value="A+">A+</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+          </select>
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('energyClass')}"
+                th:errors="*{energyClass}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="bedrooms">Bedrooms</label>
+          <input id="bedrooms" th:field="*{bedrooms}" type="number" min="0"
+                 placeholder="e.g. 3" />
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('bedrooms')}"
+                th:errors="*{bedrooms}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="bathrooms">Bathrooms</label>
+          <input id="bathrooms" th:field="*{bathrooms}" type="number" min="0"
+                 placeholder="e.g. 2" />
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('bathrooms')}"
+                th:errors="*{bathrooms}"></span>
+        </div>
+
+        <div class="property-modal__field">
+          <label for="occupants">Occupants</label>
+          <input id="occupants" th:field="*{occupants}" type="number" min="0"
+                 placeholder="e.g. 4" />
+          <span class="property-modal__error"
+                th:if="${#fields.hasErrors('occupants')}"
+                th:errors="*{occupants}"></span>
+        </div>
+
+      </div>
+
+      <div class="property-modal__footer">
+        <button class="btn btn-outline-dark"
+                id="cancelPropertyModalBtn"
+                type="button">Cancel</button>
+        <button class="btn btn-primary"
+                id="propertySubmitBtn"
+                type="submit"
+                th:text="${editMode} ? 'Save Changes' : 'Add Property'">
+          Add Property
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  (function () {
+    const filterToggle = document.getElementById('propertiesFilterToggle');
+    const filterPanel = document.getElementById('propertiesFilterPanel');
+    const filterForm = document.getElementById('propertiesFilterForm');
+    const searchInput = document.getElementById('propertiesSearchInput');
+    const propertiesList = document.getElementById('propertiesList');
+    const viewButtons = document.querySelectorAll('[data-properties-view]');
+    const modal = document.getElementById('propertyModal');
+    const openBtn = document.getElementById('openPropertyModal');
+    const closeBtn = document.getElementById('closePropertyModalBtn');
+    const closeBackdrop = document.getElementById('closePropertyModalBackdrop');
+    const cancelBtn = document.getElementById('cancelPropertyModalBtn');
+    const form = document.getElementById('propertyForm');
+    const modalTitle = document.getElementById('propertyModalTitle');
+    const submitBtn = document.getElementById('propertySubmitBtn');
+    const idInput = document.getElementById('propertyId');
+    let searchSubmitTimer;
+
+    if (filterForm && searchInput) {
+      const initialSearchValue = searchInput.value;
+      searchInput.addEventListener('input', function () {
+        window.clearTimeout(searchSubmitTimer);
+        searchSubmitTimer = window.setTimeout(function () {
+          if (searchInput.value !== initialSearchValue || searchInput.value === '') {
+            filterForm.submit();
+          }
+        }, 500);
+      });
+    }
+
+    function setPropertiesView(view) {
+      if (!propertiesList || !viewButtons.length) return;
+
+      const safeView = view === 'grid' ? 'grid' : 'list';
+      propertiesList.classList.toggle('properties-list-v2--grid', safeView === 'grid');
+
+      viewButtons.forEach(function (button) {
+        const isActive = button.dataset.propertiesView === safeView;
+        button.classList.toggle('properties-view-toggle__btn--active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+      });
+
+      localStorage.setItem('propertiesView', safeView);
+    }
+
+    viewButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        setPropertiesView(button.dataset.propertiesView);
+      });
+    });
+
+    setPropertiesView(localStorage.getItem('propertiesView') || 'list');
+
+    if (filterToggle && filterPanel) {
+      filterToggle.addEventListener('click', function () {
+        const isOpen = !filterPanel.hidden;
+        filterPanel.hidden = isOpen;
+        filterToggle.setAttribute('aria-expanded', String(!isOpen));
+      });
+
+      document.addEventListener('click', function (event) {
+        if (filterPanel.hidden || filterPanel.contains(event.target) || filterToggle.contains(event.target)) {
+          return;
+        }
+        filterPanel.hidden = true;
+        filterToggle.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    function openModal() {
+      if (!modal) return;
+      modal.hidden = false;
+      document.body.classList.add('modal-open');
+    }
+
+    function closeModal() {
+      if (!modal) return;
+      modal.hidden = true;
+      document.body.classList.remove('modal-open');
+    }
+
+    function switchToAddMode() {
+      if (!form) return;
+      form.reset();
+      if (idInput) idInput.value = '';
+      form.setAttribute('action', '/properties/add');
+      if (modalTitle) modalTitle.textContent = 'Add Property';
+      if (submitBtn) submitBtn.textContent = 'Add Property';
+    }
+
+    if (openBtn) {
+      openBtn.addEventListener('click', function () {
+        switchToAddMode();
+        openModal();
+      });
+    }
+
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (closeBackdrop) closeBackdrop.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal && !modal.hidden) {
+        closeModal();
+      }
+    });
+  })();
+</script>
+
+<script th:if="${openModal}">
+  document.addEventListener('DOMContentLoaded', function () {
+    var modal = document.getElementById('propertyModal');
+    if (modal) {
+      modal.hidden = false;
+      document.body.classList.add('modal-open');
+    }
+  });
+</script>
+
+</body>
+</html>
