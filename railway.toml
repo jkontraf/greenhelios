@@ -1,0 +1,7 @@
+# https://docs.railway.com/reference/config-as-code
+# Railway detects Dockerfile by default; health check uses Spring Boot Actuator.
+
+[deploy]
+healthcheckPath = "/actuator/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"

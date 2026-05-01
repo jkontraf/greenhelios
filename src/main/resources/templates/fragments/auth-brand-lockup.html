@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--
+  Horizontal brand (chip PNG + typography) — same structure in light and dark themes.
+-->
+<div th:fragment="auth-brand-lockup" class="auth-brand-lockup">
+  <img class="auth-brand-chip"
+       width="48"
+       height="48"
+       decoding="async"
+       th:src="@{/images/greenhelios-logo-light.png}"
+       src="/images/greenhelios-logo-light.png"
+       alt="" />
+  <div class="auth-brand-text">
+    <span class="auth-brand-title">GreenHelios</span>
+    <span class="auth-brand-sub" th:text="#{brand.realEstateLine}">REAL ESTATE</span>
+  </div>
+</div>
+</body>
+</html>

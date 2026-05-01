@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="auth-corner-toolbar" class="login-corner-toolbar">
+  <div class="login-lang-group" role="group" th:attr="aria-label=#{login.language}">
+    <i class="bi bi-globe2" aria-hidden="true"></i>
+    <span class="login-lang-label" th:text="#{login.language}">Language</span>
+    <a th:href="${@localeUrls.withLang(mvcRequest,'en')}"
+       hreflang="en"
+       lang="en"
+       class="login-lang-link"
+       th:classappend="${#locale.language.startsWith('en') ? ' login-lang--active' : ''}"
+       th:text="#{locale.en}">EN</a>
+    <a th:href="${@localeUrls.withLang(mvcRequest,'el')}"
+       hreflang="el"
+       lang="el"
+       class="login-lang-link"
+       th:classappend="${#locale.language.startsWith('el') ? ' login-lang--active' : ''}"
+       th:text="#{locale.el}">EL</a>
+  </div>
+  <span class="login-corner-divider" aria-hidden="true"></span>
+  <button type="button"
+          class="login-theme-toggle"
+          id="authThemeToggle"
+          aria-pressed="false"
+          th:attr="data-label-dark=#{topbar.theme.toLight}, data-label-light=#{topbar.theme.toDark}, aria-label=#{topbar.theme.toDark}">
+    <i class="bi bi-sun-fill login-theme-icon login-theme-icon-sun" aria-hidden="true"></i>
+    <i class="bi bi-moon-stars-fill login-theme-icon login-theme-icon-moon" aria-hidden="true"></i>
+  </button>
+</div>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+  <title th:text="#{register.pageTitle}">GREEN HELIOS | Register</title>
+
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" th:href="@{/auth-toolbar.css}" href="/auth-toolbar.css" />
+
+  <style th:replace="~{login :: shared-auth-styles}"></style>
+</head>
+<body class="login-page">
+
+<div th:replace="~{fragments/auth-corner-toolbar :: auth-corner-toolbar}"></div>
+
+<main class="login-main">
+  <div class="login-card">
+    <div class="login-brand">
+      <div th:replace="~{fragments/auth-brand-lockup :: auth-brand-lockup}"></div>
+      <p class="login-brand-tagline" th:text="#{register.subtitle}">Create your account</p>
+    </div>
+
+    <form th:action="@{/register}" th:object="${registerForm}" method="post" novalidate>
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+      <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3">
+        <ul class="mb-0 ps-3"><li th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</li></ul>
+      </div>
+
+      <div class="mb-3">
+        <label for="regEmail" class="form-label" th:text="#{login.email.label}">Email</label>
+        <div class="login-input-wrap d-flex align-items-center">
+          <input type="email" id="regEmail" th:field="*{email}"
+                 class="form-control flex-grow-1"
+                 th:attr="placeholder=#{login.email.placeholder}"
+                 autocomplete="email"
+                 required
+                 th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'" />
+        </div>
+        <div class="invalid-feedback d-block small" th:if="${#fields.hasErrors('email')}"
+             th:errors="*{email}"></div>
+      </div>
+
+      <div class="mb-3">
+        <label for="regPassword" class="form-label" th:text="#{login.password.label}">Password</label>
+        <div class="login-input-wrap d-flex align-items-center">
+          <input type="password" id="regPassword" th:field="*{password}"
+                 class="form-control flex-grow-1"
+                 th:attr="placeholder=#{register.password.placeholder}"
+                 autocomplete="new-password"
+                 required
+                 th:classappend="${#fields.hasErrors('password')} ? ' is-invalid'" />
+          <button class="toggle-password-btn" type="button" id="toggleRegPassword"
+                  th:attr="aria-label=#{login.togglePasswordAria}">
+            <i class="bi bi-eye-slash" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="invalid-feedback d-block small" th:if="${#fields.hasErrors('password')}"
+             th:errors="*{password}"></div>
+      </div>
+
+      <div class="mb-3">
+        <label for="regConfirm" class="form-label" th:text="#{register.confirmPassword.label}">Confirm password</label>
+        <div class="login-input-wrap d-flex align-items-center">
+          <input type="password" id="regConfirm" th:field="*{confirmPassword}"
+                 class="form-control flex-grow-1"
+                 th:attr="placeholder=#{register.confirmPassword.placeholder}"
+                 autocomplete="new-password"
+                 required
+                 th:classappend="${#fields.hasErrors('confirmPassword')} ? ' is-invalid'" />
+          <button class="toggle-password-btn" type="button" id="toggleRegConfirm"
+                  th:attr="aria-label=#{login.togglePasswordAria}">
+            <i class="bi bi-eye-slash" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="invalid-feedback d-block small" th:if="${#fields.hasErrors('confirmPassword')}"
+             th:errors="*{confirmPassword}"></div>
+      </div>
+
+      <button type="submit" class="btn-login-primary mt-2" th:text="#{register.submit}">Create account</button>
+
+      <p class="login-demo-hint mt-3 mb-0 text-center">
+        <span th:text="#{register.haveAccount}">Already have an account?</span>
+        <a th:href="@{/login}" style="color: var(--gh-primary-dark); text-decoration: none; font-weight: 600;"
+           th:text="#{register.toLogin}">Sign in</a>
+      </p>
+    </form>
+  </div>
+</main>
+
+<footer class="login-page-footer" th:text="#{login.footer.casual}">© 2026 …</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:replace="~{fragments/auth-theme-script :: auth-theme-inline}"></script>
+<script>
+  function wireToggle(btnId, inputId) {
+    var btn = document.getElementById(btnId);
+    var input = document.getElementById(inputId);
+    if (!btn || !input) return;
+    btn.addEventListener('click', function () {
+      var isPw = input.type === 'password';
+      input.type = isPw ? 'text' : 'password';
+      this.innerHTML = isPw ? '<i class="bi bi-eye" aria-hidden="true"></i>' : '<i class="bi bi-eye-slash" aria-hidden="true"></i>';
+    });
+  }
+  wireToggle('toggleRegPassword', 'regPassword');
+  wireToggle('toggleRegConfirm', 'regConfirm');
+</script>
+</body>
+</html>

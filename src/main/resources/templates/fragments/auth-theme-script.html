@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Theme scripts: persisted theme boot + defer theme-toggle.js live in fragments/theme-boot (head).
+  Fragment kept so existing th:replace on login/register/error pages stays valid.
+-->
+<th:block th:fragment="auth-theme-inline"></th:block>
+</body>
+</html>

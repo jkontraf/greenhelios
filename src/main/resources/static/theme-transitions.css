@@ -1,0 +1,36 @@
+/* Smooth theme swaps: View Transitions API where supported + reduced-motion safe fallbacks */
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        view-transition-name: root;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 0.32s;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    body,
+    .app-shell,
+    .app-sidebar,
+    .app-main,
+    .topbar,
+    .login-page,
+    body.login-page::before {
+        transition-property: background-color, color, border-color;
+        transition-duration: 0.28s;
+        transition-timing-function: ease;
+    }
+
+    .login-card,
+    .gh-error-card,
+    .panel-card,
+    .stat-card {
+        transition-property: background-color, color, border-color, box-shadow;
+        transition-duration: 0.28s;
+        transition-timing-function: ease;
+    }
+}

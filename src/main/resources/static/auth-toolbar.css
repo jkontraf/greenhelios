@@ -1,0 +1,209 @@
+@import url("./theme-transitions.css");
+
+/* Shared language + theme toolbar (login, register, error pages). Scoped tokens for light/dark. */
+.login-corner-toolbar {
+    --tb-muted: #6b7280;
+    --tb-primary: #00c896;
+    --tb-primary-dark: #009e78;
+
+    position: fixed;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 10002;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.55rem 0.4rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.login-lang-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.login-corner-toolbar .bi-globe2 {
+    font-size: 1rem;
+    color: var(--tb-muted);
+}
+
+.login-corner-toolbar .login-lang-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--tb-muted);
+}
+
+.login-corner-toolbar .login-lang-link {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--tb-primary-dark);
+    text-decoration: none;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.login-corner-toolbar .login-lang-link:hover {
+    background: rgba(0, 200, 150, 0.12);
+}
+
+.login-corner-toolbar .login-lang-link.login-lang--active {
+    background: var(--tb-primary);
+    color: #fff;
+}
+
+.login-corner-divider {
+    width: 1px;
+    height: 1.125rem;
+    background: rgba(17, 24, 39, 0.12);
+    flex-shrink: 0;
+}
+
+.login-theme-toggle {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    margin-right: 0.12rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--tb-muted);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.login-theme-toggle:hover {
+    background: rgba(0, 200, 150, 0.12);
+    color: var(--tb-primary-dark);
+}
+
+.login-theme-toggle .login-theme-icon {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+/* Moon in light UI = “go dark”; sun in dark UI = “go light” (action-oriented icons) */
+.login-theme-toggle .login-theme-icon-sun {
+    display: none;
+}
+
+.login-theme-toggle .login-theme-icon-moon {
+    display: inline;
+}
+
+:root[data-theme="dark"] .login-theme-toggle .login-theme-icon-sun,
+[data-theme="dark"] .login-theme-toggle .login-theme-icon-sun {
+    display: inline;
+}
+
+:root[data-theme="dark"] .login-theme-toggle .login-theme-icon-moon,
+[data-theme="dark"] .login-theme-toggle .login-theme-icon-moon {
+    display: none;
+}
+
+:root[data-theme="dark"] .login-theme-toggle,
+[data-theme="dark"] .login-theme-toggle {
+    color: #94a3b8;
+}
+
+:root[data-theme="dark"] .login-theme-toggle:hover,
+[data-theme="dark"] .login-theme-toggle:hover {
+    background: rgba(45, 212, 191, 0.12);
+    color: #5eead4;
+}
+
+:root[data-theme="dark"] .login-corner-toolbar,
+[data-theme="dark"] .login-corner-toolbar {
+    --tb-muted: #94a3b8;
+    --tb-primary: #14b8a6;
+    --tb-primary-dark: #5eead4;
+
+    background: rgba(15, 23, 42, 0.72);
+    border-color: rgba(51, 65, 85, 0.9);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+:root[data-theme="dark"] .login-corner-toolbar .login-lang-link,
+[data-theme="dark"] .login-corner-toolbar .login-lang-link {
+    color: #5eead4;
+}
+
+:root[data-theme="dark"] .login-corner-toolbar .login-lang-link:hover,
+[data-theme="dark"] .login-corner-toolbar .login-lang-link:hover {
+    background: rgba(45, 212, 191, 0.14);
+}
+
+:root[data-theme="dark"] .login-corner-toolbar .login-lang-link.login-lang--active,
+[data-theme="dark"] .login-corner-toolbar .login-lang-link.login-lang--active {
+    background: #14b8a6;
+    color: #042f2e;
+}
+
+:root[data-theme="dark"] .login-corner-divider,
+[data-theme="dark"] .login-corner-divider {
+    background: rgba(148, 163, 184, 0.25);
+}
+
+:root[data-theme="dark"],
+html[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+/* Brand lockup — login, register, errors: chip + wordmark (same layout light/dark). */
+.auth-brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    text-align: left;
+}
+
+.auth-brand-chip {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    object-fit: contain;
+    flex-shrink: 0;
+    background: #00c896;
+    box-shadow: 0 2px 10px rgba(0, 200, 150, 0.22);
+}
+
+.auth-brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.06;
+}
+
+.auth-brand-title {
+    font-weight: 800;
+    font-size: 1.22rem;
+    letter-spacing: -0.022em;
+    color: #111827;
+}
+
+.auth-brand-sub {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+:root[data-theme="dark"] .auth-brand-title,
+[data-theme="dark"] .auth-brand-title {
+    color: #f8fafc;
+}
+
+:root[data-theme="dark"] .auth-brand-sub,
+[data-theme="dark"] .auth-brand-sub {
+    color: #94a3b8;
+}

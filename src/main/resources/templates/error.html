@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      lang="en"
+      th:with="code=${status != null ? status : 500}">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+  <title th:text="${#messages.msg('meta.app.title') + ' | ' + #messages.msg(code == 403 ? 'error403.metaTitle' : (code == 404 ? 'error404.metaTitle' : 'error500.metaTitle'))}">
+    GREEN HELIOS | Error
+  </title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" th:href="@{/app.css}" href="/app.css"/>
+  <link rel="stylesheet" th:href="@{/auth-toolbar.css}" href="/auth-toolbar.css"/>
+</head>
+<body>
+<div th:replace="~{fragments/auth-corner-toolbar :: auth-corner-toolbar}"></div>
+<main class="gh-error-page" role="main">
+  <section class="gh-error-card" aria-labelledby="gh-error-heading">
+    <div th:replace="~{fragments/error-brand :: error-brand}"></div>
+    <p class="gh-error-code" th:text="${code}">500</p>
+
+    <h1 id="gh-error-heading" class="gh-error-title">
+      <th:block th:if="${code == 403}" th:text="#{error403.title}">403</th:block>
+      <th:block th:if="${code == 404}" th:text="#{error404.title}">404</th:block>
+      <th:block th:if="${code != 403 and code != 404 and error != null and !error.isBlank()}"
+                th:text="${error}">Error</th:block>
+      <th:block th:if="${code != 403 and code != 404 and (error == null or error.isBlank())}"
+                th:text="#{error500.title}">500</th:block>
+    </h1>
+
+    <p class="gh-error-desc" th:if="${code == 403}" th:text="#{error403.desc}">Forbidden.</p>
+    <p class="gh-error-desc" th:if="${code == 404}" th:text="#{error404.desc}">Not found.</p>
+    <p class="gh-error-desc" th:if="${code != 403 and code != 404}" th:text="#{error500.desc}">Server error.</p>
+
+    <p class="gh-error-desc"
+       th:if="${message != null and !message.isBlank()}"
+       th:text="${message}">Detail</p>
+
+    <p class="gh-error-path"
+       th:if="${path != null and !path.isBlank()}"
+       th:text="${path}">/</p>
+
+    <div class="gh-error-actions"
+         th:with="dashKey=${code == 403 ? 'error403.dashboard' : (code == 404 ? 'error404.dashboard' : 'error500.dashboard')},
+                  helpKey=${code == 403 ? 'error403.help' : (code == 404 ? 'error404.help' : 'error500.help')}">
+      <a class="btn btn-primary" th:href="@{/dashboard}" th:text="${#messages.msg(dashKey)}">Dashboard</a>
+      <a class="btn btn-outline-secondary" th:href="@{/login}" th:text="#{error403.login}">Login</a>
+      <a class="btn btn-outline-secondary" th:href="@{/help-center}" th:text="${#messages.msg(helpKey)}">Help</a>
+    </div>
+  </section>
+</main>
+<script th:replace="~{fragments/auth-theme-script :: auth-theme-inline}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
