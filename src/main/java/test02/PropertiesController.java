@@ -1,6 +1,8 @@
 package test02;
 
 import jakarta.validation.Valid;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,6 +20,7 @@ import test02.service.NotificationService;
 import test02.service.PropertyService;
 
 import java.security.Principal;
+import java.util.Locale;
 
 @Controller
 public class PropertiesController {
@@ -27,13 +30,16 @@ public class PropertiesController {
     private final PropertyService propertyService;
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
+    private final MessageSource messageSource;
 
     public PropertiesController(PropertyService propertyService,
                                 CurrentUserService currentUserService,
-                                NotificationService notificationService) {
+                                NotificationService notificationService,
+                                MessageSource messageSource) {
         this.propertyService = propertyService;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
+        this.messageSource = messageSource;
     }
 
     @GetMapping("/properties")
@@ -157,6 +163,15 @@ public class PropertiesController {
         model.addAttribute("totalPages", propertyPage.getTotalPages());
         model.addAttribute("hasPrevious", propertyPage.hasPrevious());
         model.addAttribute("hasNext", propertyPage.hasNext());
+
+        Locale locale = LocaleContextHolder.getLocale();
+        int totalPg = Math.max(propertyPage.getTotalPages(), 1);
+        model.addAttribute("propertiesPaginationText",
+                messageSource.getMessage(
+                        "properties.pagination",
+                        new Object[]{propertyPage.getNumberOfElements(), page + 1, totalPg},
+                        locale
+                ));
     }
 
     private boolean hasFilters(String query, String status, String category) {

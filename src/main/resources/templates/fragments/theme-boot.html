@@ -2,17 +2,33 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
 <!--
-  Head boot script — applies persisted theme BEFORE CSS renders
-  to prevent flash-of-unstyled-content (FOUC) when dark mode is on.
+  Head boot script — applies persisted theme BEFORE CSS renders (FOUC prevention).
+  Preference: localStorage 'gh-theme': 'light' = light UI, any other/missing = dark (product default).
+  Mirrors Bootstrap 5 color mode on <html> via data-bs-theme so CDN components stay in sync with GH UI.
+
+  theme-toggle.js loads with `defer` so it runs after the full document is parsed (topbar + login
+  toolbar exist) and always registers click handlers — fixes toggle working on login only.
+
   Include with: <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
 -->
-<script th:fragment="theme-boot">
-  (function () {
-    try {
-      var t = localStorage.getItem('gh-theme');
-      if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-    } catch (e) {}
-  })();
-</script>
+<th:block th:fragment="theme-boot">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('gh-theme');
+        var root = document.documentElement;
+        if (t === 'light') {
+          root.removeAttribute('data-theme');
+          root.setAttribute('data-bs-theme', 'light');
+          return;
+        }
+        root.setAttribute('data-theme', 'dark');
+        root.setAttribute('data-bs-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+  <script defer th:src="@{/theme-toggle.js}" src="/theme-toggle.js"></script>
+  <script defer th:src="@{/dashboard-shell.js}" src="/dashboard-shell.js"></script>
+</th:block>
 </head>
 </html>

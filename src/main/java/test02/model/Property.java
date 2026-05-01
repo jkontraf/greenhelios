@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.NumberFormat;
+import test02.MoneyFormatting;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -46,7 +47,7 @@ public class Property {
 
     @NotNull(message = "Revenue is required")
     @DecimalMin(value = "0.00", message = "Revenue must be 0 or more")
-    @NumberFormat(style = NumberFormat.Style.NUMBER)
+    @NumberFormat(pattern = "#,##0.00")
     private BigDecimal revenue = BigDecimal.ZERO;
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -121,8 +122,7 @@ public class Property {
     public void setRevenue(BigDecimal revenue) { this.revenue = defaultRevenue(revenue); }
 
     public String getFormattedRevenue() {
-        BigDecimal safeRevenue = getRevenue().stripTrailingZeros();
-        return "$" + safeRevenue.toPlainString();
+        return MoneyFormatting.formatPropertyRevenueEur(getRevenue());
     }
 
     public LocalDate getDateFrom() { return dateFrom; }

@@ -2,6 +2,8 @@ package test02;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -20,6 +22,7 @@ import test02.service.ProfilePhotoService;
 
 import java.io.IOException;
 import java.security.Principal;
+import java.util.Locale;
 
 @Controller
 public class ProfileController {
@@ -28,15 +31,18 @@ public class ProfileController {
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final ProfilePhotoService profilePhotoService;
+    private final MessageSource messageSource;
 
     public ProfileController(UserRepository userRepository,
                              CurrentUserService currentUserService,
                              NotificationService notificationService,
-                             ProfilePhotoService profilePhotoService) {
+                             ProfilePhotoService profilePhotoService,
+                             MessageSource messageSource) {
         this.userRepository = userRepository;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
         this.profilePhotoService = profilePhotoService;
+        this.messageSource = messageSource;
     }
 
     @GetMapping("/profile")
@@ -56,11 +62,16 @@ public class ProfileController {
                                      Principal principal,
                                      RedirectAttributes redirectAttributes) {
         User user = currentUserService.resolveAuthenticatedUser(principal);
+        Locale locale = LocaleContextHolder.getLocale();
         try {
             profilePhotoService.saveProfilePhoto(user, profilePhoto);
-            redirectAttributes.addFlashAttribute("profileSuccessMessage", "Profile photo uploaded successfully.");
+            redirectAttributes.addFlashAttribute(
+                    "profileSuccessMessage",
+                    messageSource.getMessage("profile.flash.photoUploaded", null, locale));
         } catch (IllegalArgumentException | IOException ex) {
-            redirectAttributes.addFlashAttribute("profileErrorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute(
+                    "profileErrorMessage",
+                    resolvePhotoUploadError(ex, locale));
         }
 
         return "redirect:/profile";
@@ -88,30 +99,49 @@ public class ProfileController {
         user.setTimezone(profileForm.timezone().trim());
         user.setDateFormat(profileForm.dateFormat().trim());
         userRepository.save(user);
+        Locale locale = LocaleContextHolder.getLocale();
         notificationService.createNotification(
                 user,
-                "Profile Updated",
-                "Your profile details were updated successfully.",
+                messageSource.getMessage("profile.notif.saveTitle", null, locale),
+                messageSource.getMessage("profile.notif.saveBody", null, locale),
                 NotificationType.PROFILE_UPDATED
         );
 
-        redirectAttributes.addFlashAttribute("profileSuccessMessage", "Profile updated successfully.");
+        redirectAttributes.addFlashAttribute(
+                "profileSuccessMessage",
+                messageSource.getMessage("profile.flash.saved", null, locale));
 
         return "redirect:/profile";
     }
 
+    private String resolvePhotoUploadError(Throwable ex, Locale locale) {
+        if (ex instanceof IllegalArgumentException) {
+            String message = ((IllegalArgumentException) ex).getMessage();
+            if ("Please choose an image to upload".equals(message)) {
+                return messageSource.getMessage("profile.photo.error.noFile", null, locale);
+            }
+            if ("Only JPG, PNG, or WEBP images are supported".equals(message)) {
+                return messageSource.getMessage("profile.photo.error.type", null, locale);
+            }
+        }
+        if (ex instanceof IOException) {
+            return messageSource.getMessage("profile.photo.error.io", null, locale);
+        }
+        return messageSource.getMessage("profile.photo.error.generic", null, locale);
+    }
+
     public record ProfileForm(
-            @NotBlank(message = "First name is required")
+            @NotBlank(message = "{profile.validation.firstNameRequired}")
             String firstName,
-            @NotBlank(message = "Last name is required")
+            @NotBlank(message = "{profile.validation.lastNameRequired}")
             String lastName,
-            @NotBlank(message = "Currency is required")
+            @NotBlank(message = "{profile.validation.currencyRequired}")
             String currency,
-            @NotBlank(message = "Language is required")
+            @NotBlank(message = "{profile.validation.languageRequired}")
             String language,
-            @NotBlank(message = "Timezone is required")
+            @NotBlank(message = "{profile.validation.timezoneRequired}")
             String timezone,
-            @NotBlank(message = "Date format is required")
+            @NotBlank(message = "{profile.validation.dateFormatRequired}")
             String dateFormat
     ) {
         static ProfileForm fromUser(User user) {

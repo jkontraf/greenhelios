@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GREEN HELIOS | Help Center</title>
+    <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+    <title th:text="${#messages.msg('meta.app.title') + ' | ' + #messages.msg('help.metaTitle')}">GREEN HELIOS | Help Center</title>
 
     <link
             rel="stylesheet"
@@ -11,7 +14,6 @@
     />
 
     <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
-  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -21,140 +23,128 @@
 
     <div class="app-main">
 
-        <div th:replace="~{fragments/topbar :: topbar('Help Center', 'Find answers and support for your account.')}"></div>
+        <div th:replace="~{fragments/topbar :: topbar(#{help.pageTitle}, #{help.pageSubtitle})}"></div>
 
         <main class="help-center-page">
 
             <section class="help-hero-card">
-                <h1 class="help-hero-card__title">How can we help you today?</h1>
+                <h1 class="help-hero-card__title" th:text="#{help.hero.title}">How can we help you today?</h1>
 
-                <p class="help-hero-card__subtitle">
-                    Search for articles, guides, and tutorials to get the most out of the GREEN HELIOS platform.
+                <p class="help-hero-card__subtitle" th:text="#{help.hero.subtitle}">
                 </p>
 
                 <form class="help-search-form" method="get" th:action="@{/help-center}">
                     <div class="help-search-bar">
                         <span class="help-search-bar__icon"><svg class="lc"><use href="#i-search"/></svg></span>
                         <input
-                                type="text" 
+                                type="text"
                                 class="help-search-bar__input"
                                 name="q"
                                 th:value="${helpQuery}"
-                                placeholder="Search for answers (e.g. 'reset password', 'billing')"
-                                aria-label="Search help articles"
+                                th:attr="placeholder=#{help.search.placeholder}, aria-label=#{help.search.ariaLabel}"
                         />
                     </div>
-                    <button class="btn btn-primary help-search-bar__btn" type="submit">Search</button>
+                    <button class="btn btn-primary help-search-bar__btn" type="submit" th:text="#{help.search.submit}">Search</button>
                 </form>
             </section>
 
             <section class="help-category-grid">
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--blue"><svg class="lc"><use href="#i-user"/></svg></div>
-                    <h3 class="help-category-card__title">Account &amp; Profile</h3>
-                    <p class="help-category-card__desc">
-                        Manage your account settings, profile details, and preferences.
+                    <h3 class="help-category-card__title" th:text="#{help.cat.accountTitle}">Account</h3>
+                    <p class="help-category-card__desc" th:text="#{help.cat.accountDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--green"><svg class="lc"><use href="#i-wallet"/></svg></div>
-                    <h3 class="help-category-card__title">Billing &amp; Payments</h3>
-                    <p class="help-category-card__desc">
-                        View invoices, update payment methods, and manage subscriptions.
+                    <h3 class="help-category-card__title" th:text="#{help.cat.billingTitle}">Billing</h3>
+                    <p class="help-category-card__desc" th:text="#{help.cat.billingDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--blue"><svg class="lc"><use href="#i-shield"/></svg></div>
-                    <h3 class="help-category-card__title">Security &amp; Privacy</h3>
-                    <p class="help-category-card__desc">
-                        Two-factor authentication, password resets, and login activity.
+                    <h3 class="help-category-card__title" th:text="#{help.cat.securityTitle}">Security</h3>
+                    <p class="help-category-card__desc" th:text="#{help.cat.securityDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--green"><svg class="lc"><use href="#i-chart"/></svg></div>
-                    <h3 class="help-category-card__title">Reports &amp; Analytics</h3>
-                    <p class="help-category-card__desc">
-                        Understanding your dashboard metrics and generating custom reports.
+                    <h3 class="help-category-card__title" th:text="#{help.cat.reportsTitle}">Reports</h3>
+                    <p class="help-category-card__desc" th:text="#{help.cat.reportsDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--pink"><svg class="lc"><use href="#i-settings"/></svg></div>
-                    <h3 class="help-category-card__title">Integrations</h3>
-                    <p class="help-category-card__desc">
-                        Connecting third-party tools, API access, and webhooks setup.
+                    <h3 class="help-category-card__title" th:text="#{help.cat.integrationTitle}">Integrations</h3>
+                    <p class="help-category-card__desc" th:text="#{help.cat.integrationDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--purple"><svg class="lc"><use href="#i-home"/></svg></div>
-                    <h3 class="help-category-card__title">Mobile App</h3>
-                    <p class="help-category-card__desc">
-                        Troubleshooting mobile issues and feature guides for iOS/Android.
+                    <h3 class="help-category-card__title" th:text="#{help.cat.mobileTitle}">Mobile App</h3>
+                    <p class="help-category-card__desc" th:text="#{help.cat.mobileDesc}">
                     </p>
                 </article>
             </section>
 
             <section class="help-resources-card">
-                <h2 class="help-resources-card__title">Community &amp; Resources</h2>
+                <h2 class="help-resources-card__title" th:text="#{help.resources.title}">Community</h2>
 
                 <div class="help-resources-grid">
                     <article class="help-resource-item">
                         <div class="help-resource-item__icon help-resource-item__icon--blue"><svg class="lc"><use href="#i-users"/></svg></div>
                         <div class="help-resource-item__content">
-                            <h3 class="help-resource-item__title">Community Forum</h3>
-                            <p class="help-resource-item__desc">
-                                Connect with other users, share tips, and learn best practices.
+                            <h3 class="help-resource-item__title" th:text="#{help.resource.forum.title}">Forum</h3>
+                            <p class="help-resource-item__desc" th:text="#{help.resource.forum.desc}">
                             </p>
-                            <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="help-resource-item__link">Visit Forum →</a>
+                            <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="help-resource-item__link" th:text="#{help.resource.forum.link}">Visit Forum</a>
                         </div>
                     </article>
 
                     <article class="help-resource-item">
                         <div class="help-resource-item__icon help-resource-item__icon--red"><svg class="lc"><use href="#i-chart"/></svg></div>
                         <div class="help-resource-item__content">
-                            <h3 class="help-resource-item__title">Video Tutorials</h3>
-                            <p class="help-resource-item__desc">
-                                Watch step-by-step guides and feature walkthroughs on our YouTube channel.
+                            <h3 class="help-resource-item__title" th:text="#{help.resource.video.title}">Video</h3>
+                            <p class="help-resource-item__desc" th:text="#{help.resource.video.desc}">
                             </p>
-                            <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="help-resource-item__link">Watch Videos →</a>
+                            <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="help-resource-item__link" th:text="#{help.resource.video.link}">Watch</a>
                         </div>
                     </article>
 
                     <article class="help-resource-item">
                         <div class="help-resource-item__icon help-resource-item__icon--purple"><svg class="lc"><use href="#i-settings"/></svg></div>
                         <div class="help-resource-item__content">
-                            <h3 class="help-resource-item__title">Developer Documentation</h3>
-                            <p class="help-resource-item__desc">
-                                API references, webhooks, and integration guides for developers.
+                            <h3 class="help-resource-item__title" th:text="#{help.resource.dev.title}">Developer</h3>
+                            <p class="help-resource-item__desc" th:text="#{help.resource.dev.desc}">
                             </p>
-                            <a href="https://spring.io/projects/spring-boot" target="_blank" rel="noopener noreferrer" class="help-resource-item__link">View Docs →</a>
+                            <a href="https://spring.io/projects/spring-boot" target="_blank" rel="noopener noreferrer" class="help-resource-item__link" th:text="#{help.resource.dev.link}">Docs</a>
                         </div>
                     </article>
 
                     <article class="help-resource-item">
                         <div class="help-resource-item__icon help-resource-item__icon--green"><svg class="lc"><use href="#i-shield"/></svg></div>
                         <div class="help-resource-item__content">
-                            <h3 class="help-resource-item__title">System Status</h3>
-                            <p class="help-resource-item__desc">
-                                Check real-time system performance and scheduled maintenance updates.
+                            <h3 class="help-resource-item__title" th:text="#{help.resource.status.title}">Status</h3>
+                            <p class="help-resource-item__desc" th:text="#{help.resource.status.desc}">
                             </p>
-                            <a href="https://www.githubstatus.com/" target="_blank" rel="noopener noreferrer" class="help-resource-item__link">View Status →</a>
+                            <a href="https://www.githubstatus.com/" target="_blank" rel="noopener noreferrer" class="help-resource-item__link" th:text="#{help.resource.status.link}">View Status</a>
                         </div>
                     </article>
                 </div>
             </section>
 
             <section class="help-resources-card" id="support-info">
-                <h2 class="help-resources-card__title">Knowledge Base Results</h2>
-                <p class="help-resource-item__desc" th:if="${helpQuery != null and !helpQuery.isBlank()}">
-                    Showing results for "<span th:text="${helpQuery}">query</span>".
+                <h2 class="help-resources-card__title" th:text="#{help.kb.title}">Knowledge Base Results</h2>
+                <p class="help-resource-item__desc" th:if="${helpQuery != null and !helpQuery.isBlank()}"
+                   th:text="#{help.kb.showingQuote(${helpQuery})}">
                 </p>
-                <p class="help-resource-item__desc" th:if="${helpQuery == null or helpQuery.isBlank()}">
-                    Browse common support topics below.
+                <p class="help-resource-item__desc" th:if="${helpQuery == null or helpQuery.isBlank()}"
+                   th:text="#{help.kb.browseTopics}">
                 </p>
 
                 <div class="help-resources-grid" th:if="${helpHasResults}">
@@ -165,7 +155,7 @@
                             <p class="help-resource-item__desc" th:text="${article.description}">
                                 Topic description
                             </p>
-                            <span class="help-resource-item__link" aria-disabled="true">Informational topic</span>
+                            <span class="help-resource-item__link" aria-disabled="true" th:text="#{help.topic.infoBadge}">Info</span>
                         </div>
                     </article>
                 </div>
@@ -174,30 +164,27 @@
                     <article class="help-resource-item">
                         <div class="help-resource-item__icon help-resource-item__icon--red"><svg class="lc"><use href="#i-alert"/></svg></div>
                         <div class="help-resource-item__content">
-                            <h3 class="help-resource-item__title">No matching help topics</h3>
-                            <p class="help-resource-item__desc">
-                                Try a broader search term, or contact your project administrator for support.
+                            <h3 class="help-resource-item__title" th:text="#{help.noTopics.title}">None</h3>
+                            <p class="help-resource-item__desc" th:text="#{help.noTopics.desc}">
                             </p>
-                            <span class="help-resource-item__link" aria-disabled="true">No action required</span>
+                            <span class="help-resource-item__link" aria-disabled="true" th:text="#{help.noTopics.none}">None</span>
                         </div>
                     </article>
                 </div>
             </section>
 
             <section class="help-resources-card" id="privacy-terms">
-                <h2 class="help-resources-card__title">Privacy &amp; Terms (MVP Notice)</h2>
-                <p class="help-resource-item__desc">
-                    This school-project MVP does not yet include dedicated legal policy pages.
-                    For demo purposes, this Help Center provides the current product-support information.
+                <h2 class="help-resources-card__title" th:text="#{help.mvp.title}">Privacy</h2>
+                <p class="help-resource-item__desc" style="white-space: pre-line;" th:text="#{help.mvp.body}">
                 </p>
             </section>
 
             <footer class="page-footer-lite">
-                <span class="page-footer-lite__copy">© 2026 Meduza Inc. All rights reserved.</span>
+                <span class="page-footer-lite__copy" th:text="#{footer.copy}">©</span>
                 <nav class="page-footer-lite__links">
-                    <a th:href="@{/help-center#privacy-terms}">Privacy Policy</a>
-                    <a th:href="@{/help-center#privacy-terms}">Terms of Service</a>
-                    <a th:href="@{/help-center#support-info}">Contact Support</a>
+                    <a th:href="@{/help-center#privacy-terms}" th:text="#{footer.privacy}">Privacy</a>
+                    <a th:href="@{/help-center#privacy-terms}" th:text="#{footer.terms}">Terms</a>
+                    <a th:href="@{/help-center#support-info}" th:text="#{footer.contact}">Contact</a>
                 </nav>
             </footer>
 

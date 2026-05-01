@@ -2,6 +2,8 @@ package test02;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,6 +18,7 @@ import test02.service.CurrentUserService;
 import test02.service.NotificationService;
 
 import java.security.Principal;
+import java.util.Locale;
 
 @Controller
 public class SettingsController {
@@ -23,13 +26,16 @@ public class SettingsController {
     private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
+    private final MessageSource messageSource;
 
     public SettingsController(UserRepository userRepository,
                               CurrentUserService currentUserService,
-                              NotificationService notificationService) {
+                              NotificationService notificationService,
+                              MessageSource messageSource) {
         this.userRepository = userRepository;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
+        this.messageSource = messageSource;
     }
 
     @GetMapping("/settings")
@@ -63,14 +69,18 @@ public class SettingsController {
         user.setPushDirectMessages(settingsForm.isPushDirectMessages());
         user.setPushMentions(settingsForm.isPushMentions());
         userRepository.save(user);
+        Locale locale = LocaleContextHolder.getLocale();
         notificationService.createNotification(
                 user,
-                "Settings Updated",
-                "Your account settings were saved successfully.",
+                messageSource.getMessage("settings.notif.title", null, locale),
+                messageSource.getMessage("settings.notif.body", null, locale),
                 NotificationType.SETTINGS_UPDATED
         );
 
-        redirectAttributes.addFlashAttribute("settingsSuccessMessage", "Settings updated successfully.");
+        redirectAttributes.addFlashAttribute(
+                "settingsSuccessMessage",
+                messageSource.getMessage("settings.flash.saved", null, locale)
+        );
 
         return "redirect:/settings";
     }
@@ -82,7 +92,7 @@ public class SettingsController {
         private boolean emailTaskReminders;
         private boolean pushDirectMessages;
         private boolean pushMentions;
-        @NotBlank(message = "Language is required")
+        @NotBlank(message = "{settings.validation.languageRequired}")
         private String language;
 
         public static SettingsForm fromUser(User user) {

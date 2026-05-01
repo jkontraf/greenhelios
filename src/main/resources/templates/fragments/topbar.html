@@ -3,6 +3,15 @@
 <body>
 <header class="topbar" th:fragment="topbar(pageTitle, pageSubtitle)">
 
+  <button type="button"
+          class="mobile-nav-toggle topbar-icon-btn"
+          id="mobileNavToggle"
+          aria-expanded="false"
+          aria-controls="appSidebarNav"
+          th:attr="aria-label=#{nav.menuToggle}">
+    <svg class="lc" aria-hidden="true" width="20" height="20"><use href="#i-menu"/></svg>
+  </button>
+
   <div class="topbar__left">
     <div class="topbar__title" th:text="${pageTitle}">Dashboard</div>
     <div class="topbar__subtitle"
@@ -13,23 +22,62 @@
 
   <div class="topbar__actions">
 
+    <div class="topbar-lang"
+         role="group"
+         th:attr="aria-label=#{locale.groupChoose}">
+      <a class="topbar-lang__link"
+         th:href="${@localeUrls.withLang(mvcRequest,'en')}"
+         th:classappend="${#locale.language.startsWith('en') ? ' topbar-lang__link--active' : ''}"
+         hreflang="en"
+         lang="en"
+         th:text="#{locale.en}"
+         th:title="#{locale.switch.en}">EN</a>
+      <a class="topbar-lang__link"
+         th:href="${@localeUrls.withLang(mvcRequest,'el')}"
+         th:classappend="${#locale.language.startsWith('el') ? ' topbar-lang__link--active' : ''}"
+         hreflang="el"
+         lang="el"
+         th:text="#{locale.el}"
+         th:title="#{locale.switch.el}">EL</a>
+    </div>
+
+    <button type="button"
+            class="topbar-icon-btn topbar-theme-toggle"
+            id="topbarThemeToggle"
+            aria-pressed="false"
+            th:attr="data-label-dark=#{topbar.theme.toLight}, data-label-light=#{topbar.theme.toDark}, aria-label=#{topbar.theme.toDark}">
+      <svg class="lc icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      <svg class="lc icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+    </button>
+
     <div class="topbar-profile" id="topbarProfile" tabindex="0" aria-haspopup="true" aria-expanded="false"
-         th:with="displayName=${#authentication != null and #authentication.name != null ? #authentication.name : 'Signed In User'},
-                  initial=${#authentication != null and #authentication.name != null and !#authentication.name.isEmpty() ? #authentication.name.substring(0,1).toUpperCase() : 'U'}">
-      <span class="topbar-profile__avatar" aria-hidden="true">
+         th:with="authenticated=${#authentication?.name != null && #authentication.name != 'anonymousUser'},
+                  nm=${authenticated ? #authentication.name : ''},
+                  initial=${authenticated && !#strings.isEmpty(nm) ? nm.substring(0, 1).toUpperCase() : 'U'}">
+      <span class="topbar-profile__avatar"
+            th:classappend="${topbarProfilePhotoUrl != null} ? ' topbar-profile__avatar--photo' : ''"
+            aria-hidden="true">
+        <img th:if="${topbarProfilePhotoUrl != null}"
+             th:src="${topbarProfilePhotoUrl}"
+             alt=""
+             class="topbar-profile__photo-img"
+             width="40"
+             height="40"
+             decoding="async"/>
         <span class="topbar-profile__initial" th:text="${initial}">K</span>
       </span>
-      <span class="topbar-profile__name" th:text="${displayName}">Kostas Papadopoulos</span>
+      <span class="topbar-profile__name"
+            th:text="${authenticated ? nm : #messages.msg('topbar.guest')}">Guest</span>
       <svg class="lc topbar-profile__arrow" aria-hidden="true"><use href="#i-chevron-down"/></svg>
 
       <div class="topbar-profile__menu" id="topbarProfileMenu" role="menu">
         <a th:href="@{/profile}" class="topbar-profile__menu-item" role="menuitem">
           <svg class="lc" aria-hidden="true"><use href="#i-user"/></svg>
-          <span>Profile</span>
+          <span th:text="#{topbar.profile}">Profile</span>
         </a>
         <a th:href="@{/settings}" class="topbar-profile__menu-item" role="menuitem">
           <svg class="lc" aria-hidden="true"><use href="#i-settings"/></svg>
-          <span>Settings</span>
+          <span th:text="#{topbar.settings}">Settings</span>
         </a>
 
         <form th:action="@{/logout}" method="post" style="margin:0;">
@@ -40,7 +88,7 @@
                   class="topbar-profile__menu-item topbar-profile__menu-item--danger"
                   role="menuitem">
             <svg class="lc" aria-hidden="true"><use href="#i-logout"/></svg>
-            <span>Logout</span>
+            <span th:text="#{topbar.logout}">Logout</span>
           </button>
         </form>
       </div>

@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
@@ -32,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -72,6 +74,32 @@ class WebFlowIntegrationTest {
         mockMvc.perform(get("/dashboard"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    void loginPageLoadsForAnonymous() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("login"));
+    }
+
+    /** Smoke: theme-boot defaults to dark unless localStorage gh-theme is explicitly 'light'. */
+    @Test
+    void loginPageThemeBootPrefersDarkUnlessLightPersisted() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("if (t === 'light')")))
+                .andExpect(content().string(containsString("root.setAttribute('data-theme', 'dark')")))
+                .andExpect(content().string(containsString("root.setAttribute('data-bs-theme', 'dark')")))
+                .andExpect(content().string(containsString("/theme-toggle.js")));
+    }
+
+    @Test
+    @WithMockUser
+    void authenticatedUserRedirectedAwayFromLoginPage() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"));
     }
 
     @Test
@@ -407,5 +435,62 @@ class WebFlowIntegrationTest {
                 .andExpect(view().name("help-center"))
                 .andExpect(model().attribute("helpHasResults", false))
                 .andExpect(model().attribute("helpResultCount", 0));
+    }
+
+    @Test
+    void registerPageLoadsForAnonymous() throws Exception {
+        mockMvc.perform(get("/register"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("register"));
+    }
+
+    @Test
+    @WithMockUser
+    void authenticatedUserRedirectedAwayFromRegisterPage() throws Exception {
+        mockMvc.perform(get("/register"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"));
+    }
+
+    @Test
+    void registerCreatesUserWhoCanLogin() throws Exception {
+        mockMvc.perform(post("/register")
+                        .with(csrf())
+                        .param("email", "newuser@test.local")
+                        .param("password", "password12")
+                        .param("confirmPassword", "password12"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        assertThat(userRepository.findByEmailIgnoreCase("newuser@test.local")).isPresent();
+
+        mockMvc.perform(formLogin("/login")
+                        .user("username", "newuser@test.local")
+                        .password("password", "password12"))
+                .andExpect(authenticated().withUsername("newuser@test.local"));
+    }
+
+    @Test
+    void registerDuplicateEmailFailsValidation() throws Exception {
+        userRepository.save(new User("dup-reg@test.local", passwordEncoder.encode("x"), "USER", true));
+
+        mockMvc.perform(post("/register")
+                        .with(csrf())
+                        .param("email", "dup-reg@test.local")
+                        .param("password", "password12")
+                        .param("confirmPassword", "password12"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("register"));
+    }
+
+    @Test
+    void registerPasswordMismatchFailsValidation() throws Exception {
+        mockMvc.perform(post("/register")
+                        .with(csrf())
+                        .param("email", "mismatch@test.local")
+                        .param("password", "password12")
+                        .param("confirmPassword", "password99"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("register"));
     }
 }

@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GREEN HELIOS | Reports</title>
+  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+  <title th:text="${#messages.msg('meta.app.title') + ' | ' + #messages.msg('reports.metaTitle')}">GREEN HELIOS | Reports</title>
 
   <link
           rel="stylesheet"
@@ -11,7 +14,6 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
-  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -19,7 +21,7 @@
   <div th:replace="~{fragments/sidebar :: sidebar('reports')}"></div>
 
   <div class="app-main">
-    <div th:replace="~{fragments/topbar :: topbar('Reports', 'Overview of your earnings and performance.')}"></div>
+    <div th:replace="~{fragments/topbar :: topbar(#{reports.pageTitle}, #{reports.pageSubtitle})}"></div>
 
     <main class="reports-page">
 
@@ -27,7 +29,7 @@
         <form class="reports-pill reports-pill--wide reports-property-form"
               th:action="@{/reports}"
               method="get"
-              aria-label="Select property report">
+              th:attr="aria-label=#{reports.selectPropertyAria}">
           <input type="hidden" name="tab" th:value="${reportsSelectedTab}" />
           <input type="hidden" name="range" th:value="${reportsSelectedRange}" />
           <input type="hidden" name="month" th:value="${reportsSelectedMonth}" />
@@ -37,13 +39,14 @@
                 th:text="${reportsSelectedPropertyTitle != null and !reportsSelectedPropertyTitle.isBlank() ? #strings.substring(reportsSelectedPropertyTitle, 0, 1) : 'A'}">A</span>
           <select class="reports-property-select"
                   name="propertyId"
-                  aria-label="Select property"
+                  th:attr="aria-label=#{reports.selectPropertyAria}"
                   th:disabled="${reportsPropertyOptions == null or #lists.isEmpty(reportsPropertyOptions)}"
                   onchange="this.form.submit()">
-            <option th:if="${reportsPropertyOptions == null or #lists.isEmpty(reportsPropertyOptions)}" value="">No properties yet</option>
+            <option th:if="${reportsPropertyOptions == null or #lists.isEmpty(reportsPropertyOptions)}" value="" th:text="#{reports.noPropertiesOption}">No properties yet</option>
             <option th:if="${reportsPropertyOptions != null and !#lists.isEmpty(reportsPropertyOptions)}"
                     value=""
-                    th:selected="${reportsSelectedPropertyId == null}">All properties</option>
+                    th:selected="${reportsSelectedPropertyId == null}"
+                    th:text="#{reports.allProperties}">All properties</option>
             <option th:each="property : ${reportsPropertyOptions}"
                     th:value="${property.id}"
                     th:text="${property.title}"
@@ -58,7 +61,7 @@
                 id="openTransactionModal"
                 type="button">
           <svg class="lc" aria-hidden="true"><use href="#i-plus"/></svg>
-          Add Transaction
+          <span th:text="#{reports.addTransaction}">Add Transaction</span>
         </button>
       </section>
 
@@ -73,36 +76,33 @@
         <div class="reports-tabs">
           <a class="reports-tab"
              th:href="@{/reports(tab='overview', range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsFromDate}, toDate=${reportsToDate})}"
-             th:classappend="${reportsSelectedTab == 'overview'} ? ' reports-tab--active' : ''">Overview</a>
+             th:classappend="${reportsSelectedTab == 'overview'} ? ' reports-tab--active' : ''"
+             th:text="#{reports.tab.overview}">Overview</a>
           <a class="reports-tab"
              th:href="@{/reports(tab='revenue', range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsFromDate}, toDate=${reportsToDate})}"
-             th:classappend="${reportsSelectedTab == 'revenue'} ? ' reports-tab--active' : ''">Revenue</a>
+             th:classappend="${reportsSelectedTab == 'revenue'} ? ' reports-tab--active' : ''"
+             th:text="#{reports.tab.revenue}">Revenue</a>
           <a class="reports-tab"
              th:href="@{/reports(tab='occupancy', range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsFromDate}, toDate=${reportsToDate})}"
-             th:classappend="${reportsSelectedTab == 'occupancy'} ? ' reports-tab--active' : ''">Occupancy</a>
+             th:classappend="${reportsSelectedTab == 'occupancy'} ? ' reports-tab--active' : ''"
+             th:text="#{reports.tab.occupancy}">Occupancy</a>
           <a class="reports-tab"
              th:href="@{/reports(tab='expenses', range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsFromDate}, toDate=${reportsToDate})}"
-             th:classappend="${reportsSelectedTab == 'expenses'} ? ' reports-tab--active' : ''">Expenses</a>
+             th:classappend="${reportsSelectedTab == 'expenses'} ? ' reports-tab--active' : ''"
+             th:text="#{reports.tab.expenses}">Expenses</a>
         </div>
 
         <div class="reports-date-filters">
           <a class="reports-tab"
              th:href="@{/reports(tab=${reportsSelectedTab}, range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
-             th:classappend="${reportsSelectedRange == 'last30'} ? ' reports-tab--active' : ''">Last 30 Days</a>
-          <a class="reports-tab"
-             th:href="@{/reports(tab=${reportsSelectedTab}, range='q1', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
-             th:classappend="${reportsSelectedRange == 'q1'} ? ' reports-tab--active' : ''"
-             th:text="${reportsQ1Label}">Q1 2026</a>
-          <a class="reports-tab"
-             th:href="@{/reports(tab=${reportsSelectedTab}, range='ytd', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
-             th:classappend="${reportsSelectedRange == 'ytd'} ? ' reports-tab--active' : ''">Year to Date</a>
+             th:classappend="${reportsSelectedRange == 'last30'} ? ' reports-tab--active' : ''"
+             th:text="#{reports.range.last30}">Last 30 Days</a>
           <button class="reports-icon-square"
                   id="reportsDateRangeToggle"
                   type="button"
                   th:classappend="${reportsSelectedRange == 'custom'} ? ' reports-tab--active' : ''"
                   aria-controls="reportsDateRangePanel"
-                  th:attr="aria-expanded=${reportsDateFiltersOpen}"
-                  aria-label="Choose start and end dates"><svg class="lc"><use href="#i-calendar"/></svg></button>
+                  th:attr="aria-expanded=${reportsDateFiltersOpen}, aria-label=#{reports.dateRange.ariaLabel}"><svg class="lc"><use href="#i-calendar"/></svg></button>
 
           <form class="reports-date-range-panel"
                 id="reportsDateRangePanel"
@@ -115,7 +115,7 @@
             <input type="hidden" name="propertyId" th:value="${reportsSelectedPropertyId}" />
 
             <div class="properties-filter-panel__field">
-              <label for="reportsFromDate">From</label>
+              <label for="reportsFromDate" th:text="#{reports.date.from}">From</label>
               <input id="reportsFromDate"
                      type="date"
                      name="fromDate"
@@ -123,7 +123,7 @@
             </div>
 
             <div class="properties-filter-panel__field">
-              <label for="reportsToDate">To</label>
+              <label for="reportsToDate" th:text="#{reports.date.to}">To</label>
               <input id="reportsToDate"
                      type="date"
                      name="toDate"
@@ -132,8 +132,9 @@
 
             <div class="properties-filter-panel__actions">
               <a class="btn btn-sm btn-outline-dark"
-                 th:href="@{/reports(tab=${reportsSelectedTab}, range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}">Clear</a>
-              <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+                 th:href="@{/reports(tab=${reportsSelectedTab}, range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
+                 th:text="#{reports.clear}">Clear</a>
+              <button class="btn btn-sm btn-primary" type="submit" th:text="#{reports.apply}">Apply</button>
             </div>
           </form>
         </div>
@@ -143,52 +144,38 @@
         <article class="stat-card">
           <div class="stat-card__row">
             <div class="stat-card__icon stat-card__icon--purple"><svg class="lc"><use href="#i-wallet"/></svg></div>
-            <span class="stat-card__trend stat-card__trend--green"><svg class="lc"><use href="#i-arrow-up"/></svg> 12.5%</span>
           </div>
-          <div class="stat-card__label">Total Revenue</div>
+          <div class="stat-card__label" th:text="#{reports.kpi.totalRevenue}">Total Revenue</div>
           <div class="stat-card__value reports-kpi__value"
-               th:text="${reportsSnapshot != null ? '€' + reportsSnapshot.totalRevenue : '€0.00'}">€42,593.00</div>
-          <div class="stat-card__meta">vs €37,842.00 last period</div>
+               th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.totalRevenue) : '€0.00'}">€42,593.00</div>
+          <div class="stat-card__meta" th:text="#{reports.kpi.revenueVs}">vs</div>
         </article>
 
         <article class="stat-card">
           <div class="stat-card__row">
             <div class="stat-card__icon stat-card__icon--blue"><svg class="lc"><use href="#i-bed"/></svg></div>
-            <span class="stat-card__trend stat-card__trend--green"><svg class="lc"><use href="#i-arrow-up"/></svg> 4.2%</span>
           </div>
-          <div class="stat-card__label">Occupancy Rate</div>
+          <div class="stat-card__label" th:text="#{reports.kpi.occupancyRate}">Occupancy Rate</div>
           <div class="stat-card__value reports-kpi__value"
                th:text="${reportsSnapshot != null ? reportsSnapshot.occupancyRate + '%' : '0.0%'}">86.4%</div>
-          <div class="stat-card__meta">Avg. 24 nights / month</div>
+          <div class="stat-card__meta" th:text="#{reports.kpi.avgNightsMeta}">Avg</div>
         </article>
 
         <article class="stat-card">
           <div class="stat-card__row">
             <div class="stat-card__icon stat-card__icon--red"><svg class="lc"><use href="#i-receipt"/></svg></div>
-            <span class="stat-card__trend stat-card__trend--red"><svg class="lc"><use href="#i-arrow-down"/></svg> 2.1%</span>
           </div>
-          <div class="stat-card__label">Total Expenses</div>
+          <div class="stat-card__label" th:text="#{reports.kpi.totalExpenses}">Total Expenses</div>
           <div class="stat-card__value reports-kpi__value"
-               th:text="${reportsSnapshot != null ? '€' + reportsSnapshot.totalExpenses : '€0.00'}">€8,240.50</div>
-          <div class="stat-card__meta">Maintenance &amp; Cleaning</div>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-card__row">
-            <div class="stat-card__icon stat-card__icon--yellow"><svg class="lc"><use href="#i-star"/></svg></div>
-            <span class="stat-card__trend reports-kpi__neutral">— 0.0%</span>
-          </div>
-          <div class="stat-card__label">Avg. Review Score</div>
-          <div class="stat-card__value reports-kpi__value"
-               th:text="${reportsSnapshot != null ? '€' + reportsSnapshot.netProfit : '4.92'}">4.92</div>
-          <div class="stat-card__meta">Based on 142 reviews</div>
+               th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.totalExpenses) : '€0.00'}">€8,240.50</div>
+          <div class="stat-card__meta" th:text="#{reports.kpi.expenseMeta}">Maintenance</div>
         </article>
       </section>
 
       <section class="charts-grid reports-charts-grid">
         <article class="panel-card">
-          <div class="panel-card__title">Expense Breakdown</div>
-          <div class="panel-card__subtitle" style="margin-top: 4px;">
+          <div class="panel-card__title" th:text="#{reports.panel.expenseTitle}">Expense Breakdown</div>
+          <div class="panel-card__subtitle" style="margin-top: 4px;" th:text="#{reports.panel.expenseSubtitle}">
             Distribution of operational costs
           </div>
 
@@ -201,10 +188,10 @@
                  th:each="entry : ${reportsExpenseBreakdown}"
                  th:if="${reportsExpenseBreakdown != null and !#maps.isEmpty(reportsExpenseBreakdown)}">
               <span><i class="dot dot--blue"></i> <span th:text="${entry.key}">Category</span></span>
-              <strong th:text="${'€' + entry.value}">€0.00</strong>
+              <strong th:text="${@moneyFormatting.formatEur(entry.value)}">€0.00</strong>
             </div>
             <div class="reports-legend__row" th:if="${reportsExpenseBreakdown == null or #maps.isEmpty(reportsExpenseBreakdown)}">
-              <span>No expense data recorded yet.</span>
+              <span th:text="#{reports.expense.none}">No expense data</span>
               <strong>€0.00</strong>
             </div>
           </div>
@@ -212,14 +199,14 @@
 
         <article class="panel-card">
           <div class="panel-card__head">
-            <div class="panel-card__title">Monthly Financial</div>
+              <div class="panel-card__title" th:text="#{reports.panel.monthlyTitle}">Monthly Financial</div>
             <form class="dashboard-month-form" th:action="@{/reports}" method="get">
               <input type="hidden" name="tab" th:value="${reportsSelectedTab}" />
               <input type="hidden" name="range" value="month" />
               <input type="hidden" name="propertyId" th:value="${reportsSelectedPropertyId}" />
               <select class="panel-dropdown dashboard-month-select"
                       name="month"
-                      aria-label="Select reports month"
+                      th:attr="aria-label=#{reports.month.ariaSelect}"
                       onchange="this.form.submit()">
                 <option th:each="option : ${reportsMonthOptions}"
                         th:value="${option.value}"
@@ -240,8 +227,8 @@
       <section class="panel-card reports-table-card">
         <div class="table-head reports-table-head">
           <div>
-            <h3 class="table-head__title">Recent Transactions</h3>
-            <p class="table-head__subtitle">Latest payouts and expense records</p>
+            <h3 class="table-head__title" th:text="#{reports.table.recentTitle}">Recent Transactions</h3>
+            <p class="table-head__subtitle" th:text="#{reports.table.recentSubtitle}">Latest payouts and expense records</p>
           </div>
 
           <form class="reports-table-tools" th:action="@{/reports}" method="get">
@@ -257,43 +244,41 @@
                      type="text"
                      name="txQuery"
                      th:value="${reportsTxQuery}"
-                     placeholder="Search transactions..."
-                     aria-label="Search transactions" />
+                     th:attr="placeholder=#{reports.search.placeholder}, aria-label=#{reports.search.ariaLabel}" />
             </div>
             <button class="reports-icon-square"
                     id="reportsTransactionFilterToggle"
                     type="button"
-                    title="Filters"
-                    aria-label="Filters"
+                    th:attr="title=#{reports.filters.title}, aria-label=#{reports.filters.ariaFilters}"
                     aria-controls="reportsTransactionFilterPanel"
-                    th:attr="aria-expanded=${reportsTxFiltersOpen}">
+                    th:attrappend="aria-expanded=${reportsTxFiltersOpen}">
               <svg class="lc"><use href="#i-filter"/></svg>
             </button>
             <div class="reports-transaction-filter-panel"
                  id="reportsTransactionFilterPanel"
                  th:hidden="${!reportsTxFiltersOpen}">
               <div class="properties-filter-panel__field">
-                <label for="reportsTxType">Type</label>
+                <label for="reportsTxType" th:text="#{reports.filter.type}">Type</label>
                 <select id="reportsTxType" name="txType">
-                  <option value="">All types</option>
-                  <option value="INCOME" th:selected="${reportsTxType == 'INCOME'}">Income</option>
-                  <option value="EXPENSE" th:selected="${reportsTxType == 'EXPENSE'}">Expense</option>
+                  <option value="" th:text="#{reports.filter.allTypes}">All types</option>
+                  <option value="INCOME" th:selected="${reportsTxType == 'INCOME'}" th:text="#{reports.modal.typeIncome}">Income</option>
+                  <option value="EXPENSE" th:selected="${reportsTxType == 'EXPENSE'}" th:text="#{reports.modal.typeExpense}">Expense</option>
                 </select>
               </div>
 
               <div class="properties-filter-panel__field">
-                <label for="reportsTxStatus">Status</label>
+                <label for="reportsTxStatus" th:text="#{reports.filter.status}">Status</label>
                 <select id="reportsTxStatus" name="txStatus">
-                  <option value="">All statuses</option>
-                  <option value="Completed" th:selected="${reportsTxStatus == 'Completed'}">Completed</option>
-                  <option value="Paid" th:selected="${reportsTxStatus == 'Paid'}">Paid</option>
+                  <option value="" th:text="#{reports.filter.allStatuses}">All statuses</option>
+                  <option value="Completed" th:selected="${reportsTxStatus == 'Completed'}" th:text="#{reports.filter.completed}">Completed</option>
+                  <option value="Paid" th:selected="${reportsTxStatus == 'Paid'}" th:text="#{reports.filter.paid}">Paid</option>
                 </select>
               </div>
 
               <div class="properties-filter-panel__field">
-                <label for="reportsTxProperty">Property</label>
+                <label for="reportsTxProperty" th:text="#{reports.filter.property}">Property</label>
                 <select id="reportsTxProperty" name="txProperty">
-                  <option value="">All properties</option>
+                  <option value="" th:text="#{reports.filter.allPropertiesSel}">All properties</option>
                   <option th:each="property : ${reportsPropertyOptions}"
                           th:value="${property.title}"
                           th:text="${property.title}"
@@ -305,11 +290,12 @@
 
               <div class="properties-filter-panel__actions">
                 <a class="btn btn-sm btn-outline-dark"
-                   th:href="@{/reports(tab=${reportsSelectedTab}, range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}">Clear</a>
-                <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+                   th:href="@{/reports(tab=${reportsSelectedTab}, range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
+                   th:text="#{reports.clear}">Clear</a>
+                <button class="btn btn-sm btn-primary" type="submit" th:text="#{reports.apply}">Apply</button>
               </div>
             </div>
-            <span class="reports-icon-square" title="Export" aria-label="Export"><svg class="lc"><use href="#i-download"/></svg></span>
+            <span class="reports-icon-square" th:title="#{reports.export}" th:attr="aria-label=#{reports.export}"><svg class="lc"><use href="#i-download"/></svg></span>
           </form>
         </div>
 
@@ -317,33 +303,35 @@
           <table class="table app-table align-middle mb-0">
             <thead>
             <tr>
-              <th>Date</th>
-              <th>Description</th>
-              <th>Property</th>
-              <th>Type</th>
-              <th>Amount</th>
-              <th>Status</th>
+              <th th:text="#{dashboard.table.col.date}">Date</th>
+              <th th:text="#{reports.table.desc}">Description</th>
+              <th th:text="#{dashboard.table.col.property}">Property</th>
+              <th th:text="#{reports.filter.type}">Type</th>
+              <th th:text="#{dashboard.table.col.amount}">Amount</th>
+              <th th:text="#{dashboard.table.col.status}">Status</th>
             </tr>
             </thead>
             <tbody>
             <tr th:if="${reportsTransactions == null or #lists.isEmpty(reportsTransactions)}">
-              <td colspan="6" class="text-center text-muted py-4">No transactions yet. Add your first transaction.</td>
+              <td colspan="6" class="text-center text-muted py-4" th:text="#{reports.table.noTx}">No transactions</td>
             </tr>
             <tr th:each="tx : ${reportsTransactions}">
               <td th:text="${tx.date != null ? #temporals.format(tx.date, 'MMM dd, yyyy') : '-'}">Mar 15, 2024</td>
               <td>
                 <div class="reports-table-main" th:text="${tx.description}">Booking Payment</div>
-                <div class="reports-table-sub">Recorded transaction</div>
+                <div class="reports-table-sub" th:text="#{reports.table.recordedSubtitle}">Recorded</div>
               </td>
               <td th:text="${tx.propertyTitle}">Athens Central Apt</td>
               <td>
                 <span class="pill"
-                      th:classappend="${tx.type == 'INCOME'} ? ' pill--green-soft' : ' pill--red-soft'"
-                      th:text="${tx.type == 'INCOME' ? 'Income' : 'Expense'}">Income</span>
+                      th:classappend="${tx.type == 'INCOME'} ? ' pill--green-soft' : ' pill--red-soft'">
+                  <span th:if="${tx.type == 'INCOME'}" th:text="#{reports.modal.typeIncome}">Income</span>
+                  <span th:if="${tx.type != 'INCOME'}" th:text="#{reports.modal.typeExpense}">Expense</span>
+                </span>
               </td>
               <td class="amount"
                   th:classappend="${tx.type == 'INCOME'} ? ' amount--pos' : ' amount--neg'"
-                  th:text="${(tx.type == 'INCOME' ? '+' : '-') + '€' + tx.amount}">+€0.00</td>
+                  th:text="${@moneyFormatting.formatSignedEur(tx.type == 'INCOME', tx.amount)}">+€0.00</td>
               <td>
                 <span class="pill pill--green-soft" th:text="${tx.status}">Completed</span>
               </td>
@@ -353,18 +341,18 @@
         </div>
 
         <div class="reports-pagination">
-          <div class="reports-pagination__info" th:text="${reportsPaginationText != null ? reportsPaginationText : 'Showing 0 transactions'}">
+          <div class="reports-pagination__info" th:text="${reportsPaginationText}">
             Showing 1 to 5 of 142 transactions
           </div>
         </div>
       </section>
 
       <footer class="page-footer-lite">
-        <span class="page-footer-lite__copy">© 2026 Meduza Inc. All rights reserved.</span>
+        <span class="page-footer-lite__copy" th:text="#{footer.copy}">©</span>
         <nav class="page-footer-lite__links">
-          <a th:href="@{/help-center}">Privacy Policy</a>
-          <a th:href="@{/help-center}">Terms of Service</a>
-          <a th:href="@{/help-center}">Contact Support</a>
+          <a th:href="@{/help-center}" th:text="#{footer.privacy}">Privacy Policy</a>
+          <a th:href="@{/help-center}" th:text="#{footer.terms}">Terms of Service</a>
+          <a th:href="@{/help-center}" th:text="#{footer.contact}">Contact Support</a>
         </nav>
       </footer>
 
@@ -378,8 +366,8 @@
   <div class="property-modal__panel">
     <div class="property-modal__header">
       <div>
-        <h3>Add Transaction</h3>
-        <div class="property-modal__header-sub">Record a new income or expense.</div>
+        <h3 th:text="#{reports.modal.addTitle}">Add Transaction</h3>
+        <div class="property-modal__header-sub" th:text="#{reports.modal.subtitle}">Subtitle</div>
       </div>
       <button class="property-modal__close"
               id="closeTransactionModalBtn"
@@ -397,28 +385,28 @@
       <div class="property-modal__body">
 
         <div class="property-modal__field">
-          <label>Transaction Type</label>
+          <label th:text="#{reports.modal.transactionType}">Transaction Type</label>
           <div class="tx-type-toggle">
             <button id="incomeTypeBtn"
                     th:classappend="${transactionForm != null and transactionForm.type() == 'EXPENSE'} ? '' : ' is-active'"
                     type="button">
               <svg class="lc lc--sm"><use href="#i-arrow-down"/></svg>
-              Income
+              <span th:text="#{reports.modal.typeIncome}">Income</span>
             </button>
             <button id="expenseTypeBtn"
                     th:classappend="${transactionForm != null and transactionForm.type() == 'EXPENSE'} ? ' is-active' : ''"
                     type="button">
               <svg class="lc lc--sm"><use href="#i-arrow-up"/></svg>
-              Expense
+              <span th:text="#{reports.modal.typeExpense}">Expense</span>
             </button>
           </div>
           <span class="property-modal__error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}"></span>
         </div>
 
         <div class="property-modal__field">
-          <label for="transactionProperty">Property</label>
+          <label for="transactionProperty" th:text="#{reports.filter.property}">Property</label>
           <select id="transactionProperty" th:field="*{propertyId}" required>
-            <option value="">Select property...</option>
+            <option value="" th:text="#{reports.modal.propSelect}">Select</option>
             <option th:each="property : ${reportsPropertyOptions}"
                     th:value="${property.id}"
                     th:text="${property.title}">
@@ -429,26 +417,26 @@
         </div>
 
         <div class="property-modal__field">
-          <label for="transactionCategory">Category</label>
+          <label for="transactionCategory" th:text="#{reports.modal.category}">Category</label>
           <select id="transactionCategory" th:field="*{category}">
-            <option value="">Select...</option>
-            <option value="Booking">Booking</option>
-            <option value="Cleaning">Cleaning</option>
-            <option value="Maintenance">Maintenance</option>
-            <option value="Electricity">Electricity</option>
-            <option value="Water">Water</option>
-            <option value="Other">Other</option>
+            <option value="" th:text="#{reports.modal.catSelect}">Select</option>
+            <option value="Booking" th:text="#{reports.modal.booking}">Booking</option>
+            <option value="Cleaning" th:text="#{reports.modal.cleaning}">Cleaning</option>
+            <option value="Maintenance" th:text="#{reports.modal.maintenance}">Maintenance</option>
+            <option value="Electricity" th:text="#{reports.modal.electricity}">Electricity</option>
+            <option value="Water" th:text="#{reports.modal.water}">Water</option>
+            <option value="Other" th:text="#{reports.modal.other}">Other</option>
           </select>
         </div>
 
         <div class="property-modal__field">
-          <label for="transactionDate">Date</label>
+          <label for="transactionDate" th:text="#{reports.modal.date}">Date</label>
           <input id="transactionDate" type="date" th:field="*{date}" required />
           <span class="text-danger small" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"></span>
         </div>
 
         <div class="property-modal__field">
-          <label for="transactionAmount">Amount</label>
+          <label for="transactionAmount" th:text="#{reports.modal.amount}">Amount</label>
           <div class="property-modal__money">
             <span>€</span>
             <input id="transactionAmount" type="number" step="0.01" min="0.01" placeholder="0.00" th:field="*{amount}" required />
@@ -457,10 +445,10 @@
         </div>
 
         <div class="property-modal__field">
-          <label for="transactionNotes">Notes</label>
+          <label for="transactionNotes" th:text="#{reports.modal.notes}">Notes</label>
           <textarea id="transactionNotes" th:field="*{description}"
                     rows="4"
-                    placeholder="Add any additional details here..."></textarea>
+                    th:attr="placeholder=#{reports.modal.notesPlaceholder}"></textarea>
         </div>
 
       </div>
@@ -468,10 +456,11 @@
       <div class="property-modal__footer">
         <button class="btn btn-outline-dark"
                 id="cancelTransactionModalBtn"
-                type="button">Cancel</button>
+                type="button" th:text="#{reports.modal.cancel}">Cancel</button>
         <button class="btn btn-primary"
                 type="submit"
-                th:disabled="${reportsPropertyOptions == null or #lists.isEmpty(reportsPropertyOptions)}">Save Transaction</button>
+                th:disabled="${reportsPropertyOptions == null or #lists.isEmpty(reportsPropertyOptions)}"
+                th:text="#{reports.modal.save}">Save</button>
       </div>
     </form>
   </div>
@@ -500,10 +489,12 @@
     const expenseValues = /*[[${reportsExpenseChartData != null ? reportsExpenseChartData.values : T(java.util.Collections).emptyList()}]]*/ [];
     const dailyLabels   = /*[[${reportsDailyChartData   != null ? reportsDailyChartData.labels   : T(java.util.Collections).emptyList()}]]*/ [];
     const dailyValues   = /*[[${reportsDailyChartData   != null ? reportsDailyChartData.values   : T(java.util.Collections).emptyList()}]]*/ [];
-    const palette = ['#2E65F3', '#F59E0B', '#22D3EE', '#8B5CF6', '#10B981', '#EF4444'];
+    const palette = ['#00C896', '#F59E0B', '#22D3EE', '#8B5CF6', '#10B981', '#EF4444'];
+    const chartNoData = /*[[#{dashboard.chart.noData}]]*/ 'No data';
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const gridColor = isDark ? 'rgba(255,255,255,.06)' : '#EEF1F6';
-    const tickColor = '#94A3B8';
+    const tickColor = '#94a3b8';
+    const doughnutEmptyBg = isDark ? 'rgba(255,255,255,0.1)' : '#E5E9F0';
 
     function openModal() {
       if (!modal) return;
@@ -577,12 +568,12 @@
       new Chart(expenseCanvas, {
         type: 'doughnut',
         data: {
-          labels: hasData ? expenseLabels : ['No data'],
+          labels: hasData ? expenseLabels : [chartNoData],
           datasets: [{
             data: hasData ? expenseValues : [1],
             backgroundColor: hasData
               ? expenseLabels.map((_, i) => palette[i % palette.length])
-              : ['#E5E9F0'],
+              : [doughnutEmptyBg],
             borderWidth: 0
           }]
         },
@@ -604,7 +595,7 @@
           labels: dailyLabels.length > 0 ? dailyLabels : ['-'],
           datasets: [{
             data: hasDaily ? dailyValues.map(v => Math.abs(Number(v) || 0)) : [0],
-            backgroundColor: '#2E65F3',
+            backgroundColor: '#00C896',
             borderRadius: 8,
             borderSkipped: false,
             maxBarThickness: 28

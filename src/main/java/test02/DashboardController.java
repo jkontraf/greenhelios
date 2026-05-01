@@ -1,5 +1,7 @@
 package test02;
 
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,8 +11,6 @@ import test02.model.User;
 import test02.service.CurrentUserService;
 import test02.service.ReportService;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.Month;
@@ -23,10 +23,17 @@ import java.util.stream.IntStream;
 public class DashboardController {
     private final ReportService reportService;
     private final CurrentUserService currentUserService;
+    private final MessageSource messageSource;
+    private final MoneyFormatting moneyFormatting;
 
-    public DashboardController(ReportService reportService, CurrentUserService currentUserService) {
+    public DashboardController(ReportService reportService,
+                               CurrentUserService currentUserService,
+                               MessageSource messageSource,
+                               MoneyFormatting moneyFormatting) {
         this.reportService = reportService;
         this.currentUserService = currentUserService;
+        this.messageSource = messageSource;
+        this.moneyFormatting = moneyFormatting;
     }
 
     @GetMapping("/dashboard")
@@ -41,26 +48,23 @@ public class DashboardController {
         ReportService.ReportSnapshot snapshot = reportService.buildDashboardSnapshot(selectedPeriod, selectedMonth, user.getId());
         List<ReportService.TransactionRow> recent = snapshot.recentTransactions() == null ? List.of() : snapshot.recentTransactions();
 
-        model.addAttribute("dashboardTotalIncome", formatMoney(snapshot.totalRevenue()));
-        model.addAttribute("dashboardTotalExpenses", formatMoney(snapshot.totalExpenses()));
-        model.addAttribute("dashboardNetBalance", formatMoney(snapshot.netProfit()));
+        Locale locale = LocaleContextHolder.getLocale();
+
+        model.addAttribute("dashboardTotalIncome", moneyFormatting.formatEur(snapshot.totalRevenue()));
+        model.addAttribute("dashboardTotalExpenses", moneyFormatting.formatEur(snapshot.totalExpenses()));
+        model.addAttribute("dashboardNetBalance", moneyFormatting.formatEur(snapshot.netProfit()));
         model.addAttribute("dashboardTransactionCount", snapshot.totalTransactions());
         model.addAttribute("dashboardRecentTransactions", recent);
         model.addAttribute("dashboardHasTransactions", !recent.isEmpty());
-        model.addAttribute("dashboardRangeLabel", periodLabel(selectedPeriod));
+        model.addAttribute("dashboardRangeLabel", periodLabel(selectedPeriod, locale));
         model.addAttribute("dashboardExpenseChartData", snapshot.expenseChartData());
         model.addAttribute("dashboardDailyChartData", snapshot.dailyChartData());
         model.addAttribute("dashboardSelectedPeriod", selectedPeriod);
         model.addAttribute("dashboardSelectedMonth", selectedMonth);
-        model.addAttribute("dashboardSelectedMonthName", monthName(selectedMonth));
-        model.addAttribute("dashboardMonthOptions", monthOptions());
+        model.addAttribute("dashboardSelectedMonthName", monthName(selectedMonth, locale));
+        model.addAttribute("dashboardMonthOptions", monthOptions(locale));
 
         return "dashboard";
-    }
-
-    private String formatMoney(BigDecimal value) {
-        BigDecimal safe = value == null ? BigDecimal.ZERO : value;
-        return "$" + safe.setScale(2, RoundingMode.HALF_UP);
     }
 
     private String resolveSelectedPeriod(String period) {
@@ -70,12 +74,13 @@ public class DashboardController {
         return "month";
     }
 
-    private String periodLabel(String period) {
-        return switch (period) {
-            case "quarter" -> "Current quarter";
-            case "year" -> "Current year";
-            default -> "Selected month";
+    private String periodLabel(String period, Locale locale) {
+        String code = switch (period) {
+            case "quarter" -> "dashboard.period.quarter";
+            case "year" -> "dashboard.period.year";
+            default -> "dashboard.period.month";
         };
+        return messageSource.getMessage(code, null, locale);
     }
 
     private int resolveSelectedMonth(Integer month) {
@@ -85,13 +90,13 @@ public class DashboardController {
         return month;
     }
 
-    private List<MonthOption> monthOptions() {
+    private List<MonthOption> monthOptions(Locale locale) {
         return IntStream.rangeClosed(1, 12)
-                .mapToObj(month -> new MonthOption(month, monthName(month)))
+                .mapToObj(month -> new MonthOption(month, monthName(month, locale)))
                 .toList();
     }
 
-    private String monthName(int month) {
-        return Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+    private String monthName(int month, Locale locale) {
+        return Month.of(month).getDisplayName(TextStyle.FULL, locale);
     }
 }

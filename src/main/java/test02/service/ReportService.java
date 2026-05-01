@@ -4,8 +4,10 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import org.springframework.format.annotation.NumberFormat;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import test02.MoneyFormatting;
 import test02.model.Expense;
 import test02.model.Income;
 import test02.model.Property;
@@ -227,15 +229,17 @@ public class ReportService {
         }
 
         if ("INCOME".equals(normalizedType)) {
-            Income income = new Income(form.amount(), form.date(), form.description(), property);
+            BigDecimal amount = MoneyFormatting.scaled(form.amount());
+            Income income = new Income(amount, form.date(), form.description(), property);
             incomeRepository.save(income);
 
             return TransactionCreationResult.success("Income transaction saved");
         }
 
+        BigDecimal amount = MoneyFormatting.scaled(form.amount());
         Expense expense = new Expense(
                 categoryOrDefault(form.category()),
-                form.amount(),
+                amount,
                 form.date(),
                 form.description(),
                 property
@@ -468,6 +472,7 @@ public class ReportService {
             LocalDate date,
             @NotNull(message = "Amount is required")
             @DecimalMin(value = "0.01", message = "Amount must be greater than zero")
+            @NumberFormat(pattern = "#0.00")
             BigDecimal amount,
             String description
     ) {

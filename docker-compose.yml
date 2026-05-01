@@ -21,6 +21,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://db:5432/greenhelios
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -28,11 +29,9 @@ services:
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
     volumes:
       - uploads_data:/var/app/uploads/profile-photos
-      - logs_data:/var/log/greenhelios
     ports:
       - "127.0.0.1:8080:8080"
 
 volumes:
   postgres_data:
   uploads_data:
-  logs_data:

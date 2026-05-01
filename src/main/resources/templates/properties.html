@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GREEN HELIOS | Properties</title>
+  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+  <title th:text="${#messages.msg('meta.app.title') + ' | ' + #messages.msg('properties.metaTitle')}">GREEN HELIOS | Properties</title>
 
   <link
           rel="stylesheet"
@@ -11,7 +14,6 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
-  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -19,7 +21,7 @@
   <div th:replace="~{fragments/sidebar :: sidebar('properties')}"></div>
 
   <div class="app-main">
-    <div th:replace="~{fragments/topbar :: topbar('Properties Settings', 'Manage your property.')}"></div>
+    <div th:replace="~{fragments/topbar :: topbar(#{properties.pageTitle}, #{properties.pageSubtitle})}"></div>
 
     <main class="properties-page-v2">
 
@@ -31,55 +33,55 @@
           <div class="properties-toolbar-v2__search">
             <button class="properties-toolbar-v2__search-btn"
                     type="submit"
-                    aria-label="Search properties">
+                    th:attr="aria-label=#{properties.searchAria}">
               <svg class="lc" aria-hidden="true"><use href="#i-search"/></svg>
             </button>
             <input type="text"
                    id="propertiesSearchInput"
                    name="q"
                    th:value="${filterQuery}"
-                   placeholder="Search properties..."
-                   aria-label="Search properties"/>
+                   th:placeholder="#{properties.searchPlaceholder}"
+                   th:attr="aria-label=#{properties.searchAria}"/>
             <a class="properties-toolbar-v2__search-clear"
                th:if="${filterQuery != null and !filterQuery.isBlank()}"
                th:href="@{/properties(status=${selectedStatus}, category=${selectedCategory})}"
-               aria-label="Clear search">×</a>
+               th:attr="aria-label=#{properties.clearSearchAria}">×</a>
           </div>
           <button class="properties-toolbar-v2__filter"
                   id="propertiesFilterToggle"
                   type="button"
                   aria-controls="propertiesFilterPanel"
-                  th:attr="aria-expanded=${filtersOpen}">
+                  th:attr="aria-expanded=${filtersOpen}, aria-label=#{properties.filters.aria}">
             <svg class="lc" aria-hidden="true"><use href="#i-filter"/></svg>
-            Filters
+            <span th:text="#{properties.filtersBtn}">Filters</span>
           </button>
 
           <div class="properties-filter-panel"
                id="propertiesFilterPanel"
                th:hidden="${!filtersOpen}">
             <div class="properties-filter-panel__field">
-              <label for="statusFilter">Status</label>
+              <label for="statusFilter" th:text="#{properties.filter.statusLabel}">Status</label>
               <select id="statusFilter" name="status">
-                <option value="">All statuses</option>
-                <option value="Occupied" th:selected="${selectedStatus == 'Occupied'}">Occupied</option>
-                <option value="Vacant" th:selected="${selectedStatus == 'Vacant'}">Vacant</option>
-                <option value="Maintenance" th:selected="${selectedStatus == 'Maintenance'}">Maintenance</option>
+                <option value="" th:text="#{properties.filter.allStatuses}">All statuses</option>
+                <option value="Occupied" th:selected="${selectedStatus == 'Occupied'}" th:text="#{properties.occupied}">Occupied</option>
+                <option value="Vacant" th:selected="${selectedStatus == 'Vacant'}" th:text="#{properties.vacant}">Vacant</option>
+                <option value="Maintenance" th:selected="${selectedStatus == 'Maintenance'}" th:text="#{properties.maintenance}">Maintenance</option>
               </select>
             </div>
 
             <div class="properties-filter-panel__field">
-              <label for="categoryFilter">Category</label>
+              <label for="categoryFilter" th:text="#{properties.filter.catLabel}">Category</label>
               <select id="categoryFilter" name="category">
-                <option value="">All categories</option>
-                <option value="Residential" th:selected="${selectedCategory == 'Residential'}">Residential</option>
-                <option value="Commercial" th:selected="${selectedCategory == 'Commercial'}">Commercial</option>
-                <option value="Hospitality" th:selected="${selectedCategory == 'Hospitality'}">Hospitality</option>
+                <option value="" th:text="#{properties.filter.allCategories}">All categories</option>
+                <option value="Residential" th:selected="${selectedCategory == 'Residential'}" th:text="#{properties.residential}">Residential</option>
+                <option value="Commercial" th:selected="${selectedCategory == 'Commercial'}" th:text="#{properties.commercial}">Commercial</option>
+                <option value="Hospitality" th:selected="${selectedCategory == 'Hospitality'}" th:text="#{properties.hospitality}">Hospitality</option>
               </select>
             </div>
 
             <div class="properties-filter-panel__actions">
-              <a class="btn btn-sm btn-outline-dark" th:href="@{/properties}">Clear</a>
-              <button class="btn btn-sm btn-primary" type="submit">Apply</button>
+              <a class="btn btn-sm btn-outline-dark" th:href="@{/properties}" th:text="#{reports.clear}">Clear</a>
+              <button class="btn btn-sm btn-primary" type="submit" th:text="#{reports.apply}">Apply</button>
             </div>
           </div>
         </form>
@@ -89,18 +91,19 @@
                 id="openPropertyModal"
                 type="button">
           <svg class="lc" aria-hidden="true"><use href="#i-plus"/></svg>
-          Add Property
+          <span th:text="#{properties.add}">Add Property</span>
         </button>
       </section>
 
       <section class="properties-kpis-v2">
         <article class="properties-mini-card">
-          <div class="properties-mini-card__label">Total Properties</div>
+          <div class="properties-mini-card__label" th:text="#{properties.kpi.total}">Total Properties</div>
           <div class="properties-mini-card__value"
                th:text="${totalProperties}">24</div>
           <div class="properties-mini-card__meta properties-mini-card__meta--green"
                th:if="${totalProperties > 0}">
-            <svg class="lc"><use href="#i-arrow-up"/></svg> +2 this month
+            <svg class="lc"><use href="#i-arrow-up"/></svg>
+            <span th:text="#{properties.kpi.totalMeta}">+2 this month</span>
           </div>
           <div class="properties-mini-card__icon properties-mini-card__icon--blue">
             <svg class="lc"><use href="#i-home"/></svg>
@@ -108,12 +111,13 @@
         </article>
 
         <article class="properties-mini-card">
-          <div class="properties-mini-card__label">Occupancy Rate</div>
+          <div class="properties-mini-card__label" th:text="#{properties.kpi.occupancy}">Occupancy Rate</div>
           <div class="properties-mini-card__value"
                th:text="${occupancyRate + '%'}">92%</div>
           <div class="properties-mini-card__meta properties-mini-card__meta--green"
                th:if="${totalProperties > 0}">
-            <svg class="lc"><use href="#i-arrow-up"/></svg> +4.5% vs last month
+            <svg class="lc"><use href="#i-arrow-up"/></svg>
+            <span th:text="#{properties.kpi.occupancyMeta}">+4.5% vs last month</span>
           </div>
           <div class="properties-mini-card__icon properties-mini-card__icon--green">
             <svg class="lc"><use href="#i-occupancy"/></svg>
@@ -121,22 +125,23 @@
         </article>
 
         <article class="properties-mini-card">
-          <div class="properties-mini-card__label">Total Revenue</div>
+          <div class="properties-mini-card__label" th:text="#{properties.kpi.revenue}">Total Revenue</div>
           <div class="properties-mini-card__value"
                th:text="${estimatedRevenue}">$142.5k</div>
-          <div class="properties-mini-card__meta" th:if="${totalProperties > 0}">Current Month</div>
+          <div class="properties-mini-card__meta" th:if="${totalProperties > 0}" th:text="#{properties.kpi.revenueMonth}">Current Month</div>
           <div class="properties-mini-card__icon properties-mini-card__icon--purple">
             <svg class="lc"><use href="#i-wallet"/></svg>
           </div>
         </article>
 
         <article class="properties-mini-card">
-          <div class="properties-mini-card__label">Maintenance</div>
+          <div class="properties-mini-card__label" th:text="#{properties.kpi.maintenance}">Maintenance</div>
           <div class="properties-mini-card__value"
                th:text="${maintenanceCount}">3</div>
           <div class="properties-mini-card__meta properties-mini-card__meta--orange"
                th:if="${maintenanceCount > 0}">
-            <svg class="lc"><use href="#i-alert"/></svg> Action required
+            <svg class="lc"><use href="#i-alert"/></svg>
+            <span th:text="#{properties.kpi.maintenanceNeeded}">Action required</span>
           </div>
           <div class="properties-mini-card__icon properties-mini-card__icon--orange">
             <svg class="lc"><use href="#i-wrench"/></svg>
@@ -146,7 +151,7 @@
 
       <section class="properties-listing-head-v2">
         <h2 class="properties-listing-head-v2__title">
-          Active Listings
+          <span th:text="#{properties.list.active}">Active Listings</span>
           <span class="properties-listing-head-v2__count"
                 th:if="${filtersOpen}"
                 th:text="'(' + ${filteredPropertiesCount} + ')'">(3)</span>
@@ -155,14 +160,14 @@
           <button class="properties-view-toggle__btn properties-view-toggle__btn--active"
                   type="button"
                   data-properties-view="list"
-                  aria-label="List view"
+                  th:attr="aria-label=#{properties.view.list}"
                   aria-pressed="true">
             <svg class="lc lc--sm"><use href="#i-dashboard"/></svg>
           </button>
           <button class="properties-view-toggle__btn"
                   type="button"
                   data-properties-view="grid"
-                  aria-label="Grid view"
+                  th:attr="aria-label=#{properties.view.grid}"
                   aria-pressed="false">
             <svg class="lc lc--sm"><use href="#i-home"/></svg>
           </button>
@@ -170,15 +175,18 @@
       </section>
 
       <section class="properties-list-v2" id="propertiesList">
-        <div class="properties-empty-state" th:if="${properties.isEmpty()}">
+        <div class="properties-empty-state" th:if="${properties.isEmpty()}" th:text="#{properties.empty}">
           No properties match the selected filters.
         </div>
         <article class="property-row-card" th:each="property, stat : ${properties}">
           <div class="property-row-card__image-wrap">
             <div class="property-row-card__badge"
                  th:classappend="'property-row-card__badge--' + ${property.statusBadgeClass}"
-                 th:text="${property.status}">
-              Occupied
+                 th:switch="${property.status}">
+              <span th:case="'Vacant'" th:text="#{properties.vacant}">Vacant</span>
+              <span th:case="'Maintenance'" th:text="#{properties.maintenance}">Maintenance</span>
+              <span th:case="'Occupied'" th:text="#{properties.occupied}">Occupied</span>
+              <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
             </div>
 
             <div class="property-row-card__image"
@@ -199,24 +207,29 @@
               <div class="property-row-card__price-block">
                 <div class="property-row-card__price"
                      th:text="${property.formattedRevenue}">$4,500</div>
-                <div class="property-row-card__price-sub">/mo</div>
+                <div class="property-row-card__price-sub" th:text="#{properties.footer.per.month}">/mo</div>
                 <div class="property-row-card__due"
-                     th:text="${property.status == 'Vacant' ? 'Available now' : property.status == 'Maintenance' ? 'Maintenance scheduled' : 'Occupied'}">Due in 5 days</div>
+                     th:switch="${property.status}">
+                  <span th:case="'Vacant'" th:text="#{properties.status.available}">Available now</span>
+                  <span th:case="'Maintenance'" th:text="#{properties.status.maintScheduled}">Maintenance scheduled</span>
+                  <span th:case="'Occupied'" th:text="#{properties.status.occupiedStatus}">Occupied</span>
+                  <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
+                </div>
               </div>
             </div>
 
             <div class="property-row-card__chips">
               <span class="property-chip">
                 <svg class="lc"><use href="#i-bed"/></svg>
-                <span th:text="${property.bedrooms + ' Beds'}">4 Beds</span>
+                <span th:text="${#messages.msg('properties.chip.beds', property.bedrooms)}">4 Beds</span>
               </span>
               <span class="property-chip">
                 <svg class="lc"><use href="#i-bath"/></svg>
-                <span th:text="${property.bathrooms + ' Baths'}">3 Baths</span>
+                <span th:text="${#messages.msg('properties.chip.baths', property.bathrooms)}">3 Baths</span>
               </span>
               <span class="property-chip">
                 <svg class="lc"><use href="#i-users"/></svg>
-                <span th:text="${property.occupants + ' Occupants'}">4 Occupants</span>
+                <span th:text="${#messages.msg('properties.chip.occupants', property.occupants)}">4 Occupants</span>
               </span>
               <span class="property-chip">
                 <svg class="lc"><use href="#i-ruler"/></svg>
@@ -228,17 +241,27 @@
               <div class="property-row-card__status-line">
                 <span class="property-row-card__status-dot"
                       th:classappend="'property-row-card__status-dot--' + ${property.statusBadgeClass}"></span>
-                <span th:text="${property.status != null ? 'Status: ' + property.status : 'Status: Unknown'}">Status: Good condition</span>
+                <span>
+                  <span th:text="#{properties.label.statusPrefix}">Status</span><span>: </span>
+                  <th:block th:switch="${property.status}">
+                    <span th:case="'Vacant'" th:text="#{properties.vacant}">Vacant</span>
+                    <span th:case="'Maintenance'" th:text="#{properties.maintenance}">Maintenance</span>
+                    <span th:case="'Occupied'" th:text="#{properties.occupied}">Occupied</span>
+                    <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
+                  </th:block>
+                </span>
               </div>
 
               <div class="property-row-card__actions">
                 <a class="btn btn-sm btn-outline-dark"
-                   th:href="@{/properties/edit/{id}(id=${property.id}, page=${currentPage})}">
+                   th:href="@{/properties/edit/{id}(id=${property.id}, page=${currentPage})}"
+                   th:text="#{properties.details}">
                   Details
                 </a>
 
                 <a class="btn btn-sm btn-primary"
-                   th:href="@{/properties/edit/{id}(id=${property.id}, page=${currentPage})}">
+                   th:href="@{/properties/edit/{id}(id=${property.id}, page=${currentPage})}"
+                   th:text="#{properties.manage}">
                   Manage
                 </a>
 
@@ -249,7 +272,7 @@
                   <input type="hidden"
                          th:name="${_csrf.parameterName}"
                          th:value="${_csrf.token}" />
-                  <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                  <button class="btn btn-sm btn-outline-danger" type="submit" th:text="#{properties.delete}">Delete</button>
                 </form>
               </div>
             </div>
@@ -259,7 +282,7 @@
 
       <section class="reports-pagination properties-pagination-v2" th:if="${totalPages > 1}">
         <div class="reports-pagination__info"
-             th:text="'Showing ' + ${properties.size()} + ' properties on page ' + (${currentPage + 1}) + ' of ' + ${totalPages}">
+             th:text="${propertiesPaginationText}">
           Showing 3 properties on page 1 of 2
         </div>
 
@@ -278,11 +301,11 @@
       </section>
 
       <footer class="page-footer-lite">
-        <span class="page-footer-lite__copy">© 2026 Meduza Inc. All rights reserved.</span>
+        <span class="page-footer-lite__copy" th:text="#{footer.copy}">©</span>
         <nav class="page-footer-lite__links">
-          <a th:href="@{/help-center}">Privacy Policy</a>
-          <a th:href="@{/help-center}">Terms of Service</a>
-          <a th:href="@{/help-center}">Contact Support</a>
+          <a th:href="@{/help-center}" th:text="#{footer.privacy}">Privacy Policy</a>
+          <a th:href="@{/help-center}" th:text="#{footer.terms}">Terms of Service</a>
+          <a th:href="@{/help-center}" th:text="#{footer.contact}">Contact Support</a>
         </nav>
       </footer>
 
@@ -296,7 +319,7 @@
   <div class="property-modal__panel">
     <div class="property-modal__header">
       <h3 id="propertyModalTitle"
-          th:text="${editMode} ? 'Edit Property' : 'Add Property'">
+          th:text="${editMode} ? #{properties.modal.edit} : #{properties.modal.addProperty}">
         Add Property
       </h3>
       <button class="property-modal__close"
@@ -320,30 +343,30 @@
       <div class="property-modal__body">
 
         <div class="property-modal__field">
-          <label for="title">Property Name</label>
+          <label for="title" th:text="#{properties.field.propertyName}">Property Name</label>
           <input id="title" th:field="*{title}" type="text"
-                 placeholder="e.g. Sunset Villa Complex" />
+                 th:placeholder="#{properties.field.placeTitle}" />
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('title')}"
                 th:errors="*{title}"></span>
         </div>
 
         <div class="property-modal__field">
-          <label for="location">Location</label>
+          <label for="location" th:text="#{properties.field.location}">Location</label>
           <input id="location" th:field="*{location}" type="text"
-                 placeholder="e.g. 1245 Sunset Blvd, Los Angeles, CA" />
+                 th:placeholder="#{properties.field.placeLocation}" />
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('location')}"
                 th:errors="*{location}"></span>
         </div>
 
         <div class="property-modal__field">
-          <label for="category">Category</label>
+          <label for="category" th:text="#{properties.field.category}">Category</label>
           <select id="category" th:field="*{category}">
-            <option value="">Select...</option>
-            <option value="Residential">Residential</option>
-            <option value="Commercial">Commercial</option>
-            <option value="Hospitality">Hospitality</option>
+            <option value="" th:text="#{properties.field.select}">Select...</option>
+            <option value="Residential" th:text="#{properties.residential}">Residential</option>
+            <option value="Commercial" th:text="#{properties.commercial}">Commercial</option>
+            <option value="Hospitality" th:text="#{properties.hospitality}">Hospitality</option>
           </select>
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('category')}"
@@ -351,21 +374,21 @@
         </div>
 
         <div class="property-modal__field">
-          <label for="area">Area</label>
+          <label for="area" th:text="#{properties.field.area}">Area</label>
           <input id="area" th:field="*{area}" type="text"
-                 placeholder="e.g. 2,400 sqft" />
+                 th:placeholder="#{properties.field.placeArea}" />
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('area')}"
                 th:errors="*{area}"></span>
         </div>
 
         <div class="property-modal__field">
-          <label for="status">Status</label>
+          <label for="status" th:text="#{properties.field.status}">Status</label>
           <select id="status" th:field="*{status}">
-            <option value="">Select...</option>
-            <option value="Occupied">Occupied</option>
-            <option value="Vacant">Vacant</option>
-            <option value="Maintenance">Maintenance</option>
+            <option value="" th:text="#{properties.field.select}">Select...</option>
+            <option value="Occupied" th:text="#{properties.occupied}">Occupied</option>
+            <option value="Vacant" th:text="#{properties.vacant}">Vacant</option>
+            <option value="Maintenance" th:text="#{properties.maintenance}">Maintenance</option>
           </select>
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('status')}"
@@ -373,11 +396,11 @@
         </div>
 
         <div class="property-modal__field">
-          <label for="revenue">Monthly Revenue</label>
+          <label for="revenue" th:text="#{properties.field.monthlyRevenue}">Monthly Revenue</label>
           <div class="property-modal__money">
-            <span>$</span>
+            <span>€</span>
             <input id="revenue" th:field="*{revenue}" type="text"
-                   placeholder="e.g. 4,500" />
+                   th:placeholder="#{properties.field.placeMoney}" />
           </div>
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('revenue')}"
@@ -385,19 +408,19 @@
         </div>
 
         <div class="property-modal__field">
-          <label for="dateFrom">Date From</label>
+          <label for="dateFrom" th:text="#{properties.field.dateFrom}">Date From</label>
           <input id="dateFrom" th:field="*{dateFrom}" type="date" />
         </div>
 
         <div class="property-modal__field">
-          <label for="dateTo">Date To</label>
+          <label for="dateTo" th:text="#{properties.field.dateTo}">Date To</label>
           <input id="dateTo" th:field="*{dateTo}" type="date" />
         </div>
 
         <div class="property-modal__field">
-          <label for="energyClass">Energy Class</label>
+          <label for="energyClass" th:text="#{properties.field.energyClass}">Energy Class</label>
           <select id="energyClass" th:field="*{energyClass}">
-            <option value="">Select...</option>
+            <option value="" th:text="#{properties.field.select}">Select...</option>
             <option value="A+">A+</option>
             <option value="A">A</option>
             <option value="B">B</option>
@@ -410,27 +433,27 @@
         </div>
 
         <div class="property-modal__field">
-          <label for="bedrooms">Bedrooms</label>
+          <label for="bedrooms" th:text="#{properties.field.bedrooms}">Bedrooms</label>
           <input id="bedrooms" th:field="*{bedrooms}" type="number" min="0"
-                 placeholder="e.g. 3" />
+                 th:placeholder="#{properties.field.placeInt}" />
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('bedrooms')}"
                 th:errors="*{bedrooms}"></span>
         </div>
 
         <div class="property-modal__field">
-          <label for="bathrooms">Bathrooms</label>
+          <label for="bathrooms" th:text="#{properties.field.bathrooms}">Bathrooms</label>
           <input id="bathrooms" th:field="*{bathrooms}" type="number" min="0"
-                 placeholder="e.g. 2" />
+                 th:placeholder="#{properties.field.placeBath}" />
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('bathrooms')}"
                 th:errors="*{bathrooms}"></span>
         </div>
 
         <div class="property-modal__field">
-          <label for="occupants">Occupants</label>
+          <label for="occupants" th:text="#{properties.field.occupants}">Occupants</label>
           <input id="occupants" th:field="*{occupants}" type="number" min="0"
-                 placeholder="e.g. 4" />
+                 th:placeholder="#{properties.field.placeOcc}" />
           <span class="property-modal__error"
                 th:if="${#fields.hasErrors('occupants')}"
                 th:errors="*{occupants}"></span>
@@ -441,11 +464,12 @@
       <div class="property-modal__footer">
         <button class="btn btn-outline-dark"
                 id="cancelPropertyModalBtn"
-                type="button">Cancel</button>
+                type="button"
+                th:text="#{settings.cancel}">Cancel</button>
         <button class="btn btn-primary"
                 id="propertySubmitBtn"
                 type="submit"
-                th:text="${editMode} ? 'Save Changes' : 'Add Property'">
+                th:text="${editMode} ? #{settings.save} : #{properties.modal.addProperty}">
           Add Property
         </button>
       </div>
@@ -454,6 +478,13 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script th:inline="javascript">
+ window.__propertiesModalTxt = {
+  titleAdd: /*[[#{properties.modal.addProperty}]]*/ '',
+  submitAdd: /*[[#{properties.modal.addProperty}]]*/ ''
+ };
+</script>
 
 <script>
   (function () {
@@ -542,8 +573,9 @@
       form.reset();
       if (idInput) idInput.value = '';
       form.setAttribute('action', '/properties/add');
-      if (modalTitle) modalTitle.textContent = 'Add Property';
-      if (submitBtn) submitBtn.textContent = 'Add Property';
+      var i18n = window.__propertiesModalTxt || {};
+      if (modalTitle) modalTitle.textContent = i18n.titleAdd || '';
+      if (submitBtn) submitBtn.textContent = i18n.submitAdd || '';
     }
 
     if (openBtn) {

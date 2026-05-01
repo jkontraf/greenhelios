@@ -89,6 +89,25 @@ mvn clean package -DskipTests
 java -jar target/test02-0.0.1-SNAPSHOT.jar
 ```
 
+### Deploy on Railway (Dockerfile)
+
+Use the repo **Dockerfile**. Set **service variables** (names must match exactly — Spring resolves `${DB_URL}` etc. from the environment):
+
+| Variable | Example / notes |
+|---------|-------------------|
+| `SPRING_PROFILES_ACTIVE` | `prod` |
+| `PORT` | Injected by Railway (optional override) |
+| `DB_URL` | Full JDBC URL, e.g. `jdbc:postgresql://HOST:PORT/railway?sslmode=require` |
+| `DB_USERNAME` | Database user |
+| `DB_PASSWORD` | Database password |
+| `APP_ADMIN_USERNAME` | Initial admin login email |
+| `APP_ADMIN_PASSWORD` | Strong password for that admin |
+
+Optional: `APP_UPLOADS_DIR` (defaults to `/var/app/uploads/profile-photos` in the image).
+
+Health check path: **`/actuator/health`** (see `railway.toml`).  
+If the PostgreSQL driver reports `jdbcUrl, ${DB_URL}`, the **`DB_URL` variable is missing** or **`spring.datasource.url` was set in the dashboard to the literal text `${DB_URL}`** instead of setting **`DB_URL`** to the actual JDBC URL.
+
 ### Run tests
 ```bash
 mvn test
@@ -124,6 +143,9 @@ After the server starts, verify:
 
 **Chart.js charts don’t render on Reports**
 → Check the browser console: the `chart.js` CDN is loaded in `reports.html`. If offline, you’ll need to vendor it locally.
+
+**Railway: PostgreSQL driver / “does not accept jdbcUrl”**
+→ Confirm `SPRING_PROFILES_ACTIVE=prod` and that **`DB_URL`**, **`DB_USERNAME`**, and **`DB_PASSWORD`** are defined on the **same service** as the web process. The value of `DB_URL` must start with `jdbc:postgresql://` (not `postgres://`, and not the placeholder string `${DB_URL}`).
 
 ---
 

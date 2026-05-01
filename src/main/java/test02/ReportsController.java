@@ -1,6 +1,8 @@
 package test02;
 
 import jakarta.validation.Valid;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -30,13 +32,16 @@ public class ReportsController {
     private final ReportService reportService;
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
+    private final MessageSource messageSource;
 
     public ReportsController(ReportService reportService,
                              CurrentUserService currentUserService,
-                             NotificationService notificationService) {
+                             NotificationService notificationService,
+                             MessageSource messageSource) {
         this.reportService = reportService;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
+        this.messageSource = messageSource;
     }
 
     @GetMapping("/reports")
@@ -69,6 +74,11 @@ public class ReportsController {
                 selectedTxStatus,
                 selectedTxProperty
         );
+        Locale locale = LocaleContextHolder.getLocale();
+        String paginationText = transactions.isEmpty()
+                ? messageSource.getMessage("reports.pagination.none", null, locale)
+                : messageSource.getMessage("reports.pagination.text", new Object[]{transactions.size()}, locale);
+
         model.addAttribute("reportsSnapshot", snapshot);
         model.addAttribute("reportsTransactions", transactions);
         model.addAttribute("reportsExpenseBreakdown", snapshot.expenseBreakdown());
@@ -78,13 +88,12 @@ public class ReportsController {
         model.addAttribute("reportsPropertyOptions", snapshot.propertyOptions());
         model.addAttribute("reportsSelectedPropertyId", snapshot.selectedPropertyId());
         model.addAttribute("reportsSelectedPropertyTitle", snapshot.selectedPropertyTitle());
-        model.addAttribute("reportsPaginationText", "Showing " + transactions.size() + " transactions");
+        model.addAttribute("reportsPaginationText", paginationText);
         model.addAttribute("reportsSelectedTab", selectedTab);
         model.addAttribute("reportsSelectedRange", selectedRange);
         model.addAttribute("reportsSelectedMonth", selectedMonth);
-        model.addAttribute("reportsSelectedMonthName", monthName(selectedMonth));
-        model.addAttribute("reportsMonthOptions", monthOptions());
-        model.addAttribute("reportsQ1Label", "Q1 " + LocalDate.now().getYear());
+        model.addAttribute("reportsSelectedMonthName", monthName(selectedMonth, locale));
+        model.addAttribute("reportsMonthOptions", monthOptions(locale));
         model.addAttribute("reportsFromDate", snapshot.fromDate());
         model.addAttribute("reportsToDate", snapshot.toDate());
         model.addAttribute("reportsDateFiltersOpen", "custom".equals(selectedRange));
@@ -101,20 +110,7 @@ public class ReportsController {
     }
 
     private ReportService.ReportSnapshot buildSnapshotForRange(String range, int selectedMonth, LocalDate fromDate, LocalDate toDate, Long userId, Long propertyId) {
-        LocalDate today = LocalDate.now();
         return switch (range) {
-            case "q1" -> reportService.buildDateRangeSnapshot(
-                    LocalDate.of(today.getYear(), 1, 1),
-                    LocalDate.of(today.getYear(), 3, 31),
-                    userId,
-                    propertyId
-            );
-            case "ytd" -> reportService.buildDateRangeSnapshot(
-                    LocalDate.of(today.getYear(), 1, 1),
-                    today,
-                    userId,
-                    propertyId
-            );
             case "month" -> reportService.buildMonthlySnapshot(selectedMonth, userId, propertyId);
             case "custom" -> reportService.buildDateRangeSnapshot(fromDate, toDate, userId, propertyId);
             default -> reportService.buildSnapshot(30, userId, propertyId);
@@ -126,7 +122,7 @@ public class ReportsController {
             return "last30";
         }
         return switch (range.toLowerCase(Locale.ROOT)) {
-            case "q1", "ytd", "month", "custom" -> range.toLowerCase(Locale.ROOT);
+            case "month", "custom" -> range.toLowerCase(Locale.ROOT);
             default -> "last30";
         };
     }
@@ -196,14 +192,14 @@ public class ReportsController {
         return month;
     }
 
-    private List<MonthOption> monthOptions() {
+    private List<MonthOption> monthOptions(Locale locale) {
         return IntStream.rangeClosed(1, 12)
-                .mapToObj(month -> new MonthOption(month, monthName(month)))
+                .mapToObj(month -> new MonthOption(month, monthName(month, locale)))
                 .toList();
     }
 
-    private String monthName(int month) {
-        return Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+    private String monthName(int month, Locale locale) {
+        return Month.of(month).getDisplayName(TextStyle.FULL, locale);
     }
 
     @PostMapping("/reports/transactions")
@@ -211,11 +207,15 @@ public class ReportsController {
                                     BindingResult bindingResult,
                                     RedirectAttributes redirectAttributes,
                                     Principal principal) {
+        Locale locale = LocaleContextHolder.getLocale();
         User user = currentUserService.resolveAuthenticatedUser(principal);
         if (bindingResult.hasErrors()) {
             redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.transactionForm", bindingResult);
             redirectAttributes.addFlashAttribute("transactionForm", form);
-            redirectAttributes.addFlashAttribute("reportsTransactionError", "Validation failed for new transaction");
+            redirectAttributes.addFlashAttribute(
+                    "reportsTransactionError",
+                    messageSource.getMessage("reports.flash.validationFailed", null, locale)
+            );
             return "redirect:/reports";
         }
 

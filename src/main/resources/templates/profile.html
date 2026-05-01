@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GREEN HELIOS | Profile</title>
+  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+  <title th:text="${#messages.msg('meta.app.title') + ' | ' + #messages.msg('profile.metaTitle')}">GREEN HELIOS | Profile</title>
 
   <link
           rel="stylesheet"
@@ -11,7 +14,6 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
-  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -19,7 +21,7 @@
   <div th:replace="~{fragments/sidebar :: sidebar('profile')}"></div>
 
   <div class="app-main">
-    <div th:replace="~{fragments/topbar :: topbar('Profile Settings', 'Manage your personal information and preferences.')}"></div>
+    <div th:replace="~{fragments/topbar :: topbar(#{profile.pageTitle}, #{profile.pageSubtitle})}"></div>
 
     <main class="profile-page">
 
@@ -34,12 +36,23 @@
       <section class="profile-card">
         <div class="profile-photo-row">
           <div class="profile-photo-avatar"
-               th:classappend="${profilePhotoUrl != null} ? ' profile-photo-avatar--uploaded' : ''"
-               th:style="${profilePhotoUrl != null} ? |background-image: url('${profilePhotoUrl}');| : null"></div>
+               th:classappend="${profilePhotoUrl != null} ? ' profile-photo-avatar--has-photo' : ''">
+            <span class="profile-photo-avatar__fallback" aria-hidden="true"></span>
+            <img class="profile-photo-avatar__img"
+                 width="280"
+                 height="280"
+                 alt=""
+                 loading="lazy"
+                 decoding="async"
+                 fetchpriority="low"
+                 th:if="${profilePhotoUrl != null}"
+                 th:src="${profilePhotoUrl}"
+                 onerror="this.hidden=true;this.removeAttribute('src');var p=this.closest('.profile-photo-avatar');if(p)p.classList.remove('profile-photo-avatar--has-photo');"/>
+          </div>
 
           <div class="profile-photo-meta">
-            <h3 class="profile-section-title">Profile Photo</h3>
-            <p class="profile-muted-text">
+            <h3 class="profile-section-title" th:text="#{profile.photo.title}">Profile Photo</h3>
+            <p class="profile-muted-text" th:text="#{profile.photo.help}">
               We recommend an image of at least 400×400px.
             </p>
 
@@ -51,15 +64,16 @@
                 <input type="hidden"
                        th:name="${_csrf.parameterName}"
                        th:value="${_csrf.token}" />
-                <label class="btn btn-primary btn-sm profile-photo-upload-btn" for="profilePhotoInput">Upload</label>
+                <label class="btn btn-primary btn-sm profile-photo-upload-btn" for="profilePhotoInput" th:text="#{profile.upload}">Upload</label>
                 <input id="profilePhotoInput"
                        class="profile-photo-upload-input"
                        type="file"
                        name="profilePhoto"
                        accept="image/png,image/jpeg,image/webp"
-                       onchange="this.form.submit()" />
+                       onchange="this.form.submit()"
+                       th:attr="aria-label=#{profile.upload}" />
               </form>
-              <a class="profile-link-btn" th:href="@{/help-center#support-info}">Photo Help</a>
+              <a class="profile-link-btn" th:href="@{/help-center#support-info}" th:text="#{profile.photo.helpLink}">Photo Help</a>
             </div>
           </div>
         </div>
@@ -72,70 +86,71 @@
                  th:value="${_csrf.token}" />
 
           <div class="profile-field">
-            <label for="firstName">First Name</label>
+            <label for="firstName" th:text="#{profile.firstName}">First Name</label>
             <input id="firstName" th:field="*{firstName}" type="text" />
             <span class="text-danger small" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></span>
           </div>
 
           <div class="profile-field">
-            <label for="lastName">Last Name</label>
+            <label for="lastName" th:text="#{profile.lastName}">Last Name</label>
             <input id="lastName" th:field="*{lastName}" type="text" />
             <span class="text-danger small" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></span>
           </div>
 
           <div class="profile-field">
-            <label for="currency">Preferred Currency</label>
+            <label for="currency" th:text="#{profile.currency}">Preferred Currency</label>
             <select id="currency" th:field="*{currency}">
-              <option value="EUR (€) - Euro">EUR (€) - Euro</option>
-              <option value="USD ($) - US Dollar">USD ($) - US Dollar</option>
-              <option value="GBP (£) - British Pound">GBP (£) - British Pound</option>
+              <option value="EUR (€) - Euro" th:text="#{profile.option.currency.eur}">EUR (€) - Euro</option>
+              <option value="USD ($) - US Dollar" th:text="#{profile.option.currency.usd}">USD ($) - US Dollar</option>
+              <option value="GBP (£) - British Pound" th:text="#{profile.option.currency.gbp}">GBP (£) - British Pound</option>
             </select>
             <span class="text-danger small" th:if="${#fields.hasErrors('currency')}" th:errors="*{currency}"></span>
           </div>
 
           <div class="profile-field">
-            <label for="language">Language</label>
+            <label for="language" th:text="#{profile.languageLabel}">Language</label>
             <select id="language" th:field="*{language}">
-              <option value="English (US)">English (US)</option>
-              <option value="Greek (GR)">Greek (GR)</option>
+              <option value="English (US)" th:text="#{settings.langOption.en}">English (US)</option>
+              <option value="Greek (GR)" th:text="#{settings.langOption.el}">Greek (GR)</option>
             </select>
             <span class="text-danger small" th:if="${#fields.hasErrors('language')}" th:errors="*{language}"></span>
           </div>
 
           <div class="profile-field">
-            <label for="timezone">Timezone</label>
+            <label for="timezone" th:text="#{profile.timezone}">Timezone</label>
             <select id="timezone" th:field="*{timezone}">
-              <option value="UTC (Coordinated Universal Time)">UTC (Coordinated Universal Time)</option>
-              <option value="Europe/Athens">Europe/Athens</option>
+              <option value="UTC (Coordinated Universal Time)" th:text="#{profile.option.tz.utc}">UTC (Coordinated Universal Time)</option>
+              <option value="Europe/Athens" th:text="#{profile.option.tz.athens}">Europe/Athens</option>
             </select>
             <span class="text-danger small" th:if="${#fields.hasErrors('timezone')}" th:errors="*{timezone}"></span>
           </div>
 
           <div class="profile-field">
-            <label for="dateFormat">Date Format</label>
+            <label for="dateFormat" th:text="#{profile.dateFormat}">Date Format</label>
             <select id="dateFormat" th:field="*{dateFormat}">
-              <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-              <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-              <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+              <option value="DD/MM/YYYY" th:text="#{profile.option.date.ddmm}">DD/MM/YYYY</option>
+              <option value="MM/DD/YYYY" th:text="#{profile.option.date.mmdd}">MM/DD/YYYY</option>
+              <option value="YYYY-MM-DD" th:text="#{profile.option.date.iso}">YYYY-MM-DD</option>
             </select>
             <span class="text-danger small" th:if="${#fields.hasErrors('dateFormat')}" th:errors="*{dateFormat}"></span>
           </div>
 
           <div class="profile-field profile-field--full">
-            <label for="email">Email Address</label>
+            <label for="email" th:text="#{profile.emailHint}">Email Address</label>
             <div class="profile-email-wrap">
               <span class="profile-email-icon"><svg class="lc"><use href="#i-mail"/></svg></span>
               <input id="email" name="email" type="email"
                      th:value="${profileEmail}" readonly />
             </div>
-            <p class="profile-field-hint">
+            <p class="profile-field-hint" th:text="#{profile.emailFieldHint}">
               This email will be used for account notifications and login.
             </p>
           </div>
 
           <!-- Save button inside the form so it actually submits it -->
           <div class="profile-actions-row">
-            <button type="submit" class="btn btn-primary profile-save-btn">
+            <button type="submit" class="btn btn-primary profile-save-btn"
+                    th:text="#{profile.save}">
               Save Changes
             </button>
           </div>
@@ -152,10 +167,10 @@
                role="switch"
                aria-checked="true"
                tabindex="0"
-               aria-label="Product Updates"></div>
+               th:attr="aria-label=#{profile.notif.profileUpdates}"></div>
           <div class="notification-setting__content">
-            <div class="notification-setting__title">Product Updates</div>
-            <div class="notification-setting__desc">
+            <div class="notification-setting__title" th:text="#{profile.notif.profileUpdates}">Product Updates</div>
+            <div class="notification-setting__desc" th:text="#{profile.notif.profileUpdatesDesc}">
               Receive emails about new features and improvements.
             </div>
           </div>
@@ -166,10 +181,10 @@
                role="switch"
                aria-checked="false"
                tabindex="0"
-               aria-label="Security Alerts"></div>
+               th:attr="aria-label=#{profile.notif.secAlerts}"></div>
           <div class="notification-setting__content">
-            <div class="notification-setting__title">Security Alerts</div>
-            <div class="notification-setting__desc">
+            <div class="notification-setting__title" th:text="#{profile.notif.secAlerts}">Security Alerts</div>
+            <div class="notification-setting__desc" th:text="#{profile.notif.secAlertsDesc}">
               Get notified about suspicious activity on your account.
             </div>
           </div>
@@ -180,10 +195,10 @@
                role="switch"
                aria-checked="true"
                tabindex="0"
-               aria-label="Billing Reports"></div>
+               th:attr="aria-label=#{profile.notif.billingReports}"></div>
           <div class="notification-setting__content">
-            <div class="notification-setting__title">Billing Reports</div>
-            <div class="notification-setting__desc">
+            <div class="notification-setting__title" th:text="#{profile.notif.billingReports}">Billing Reports</div>
+            <div class="notification-setting__desc" th:text="#{profile.notif.billingReportsDesc}">
               Receive monthly invoices and usage summaries.
             </div>
           </div>
@@ -192,11 +207,11 @@
       </section>
 
       <footer class="page-footer-lite">
-        <span class="page-footer-lite__copy">© 2026 Meduza Inc. All rights reserved.</span>
+        <span class="page-footer-lite__copy" th:text="#{footer.copy}">©</span>
         <nav class="page-footer-lite__links">
-          <a th:href="@{/help-center}">Privacy Policy</a>
-          <a th:href="@{/help-center}">Terms of Service</a>
-          <a th:href="@{/help-center}">Contact Support</a>
+          <a th:href="@{/help-center}" th:text="#{footer.privacy}">Privacy Policy</a>
+          <a th:href="@{/help-center}" th:text="#{footer.terms}">Terms of Service</a>
+          <a th:href="@{/help-center}" th:text="#{footer.contact}">Contact Support</a>
         </nav>
       </footer>
 

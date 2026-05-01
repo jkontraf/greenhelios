@@ -1,64 +1,86 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<aside class="app-sidebar" th:fragment="sidebar(activePage)">
-  <div class="app-sidebar__top">
-    <div class="brand">
-      <svg class="brand__logo" aria-hidden="true"><use href="#i-logo"/></svg>
-      <div class="brand__name">GREEN HELIOS</div>
+<th:block th:fragment="sidebar(activePage)">
+  <!-- Backdrop: shown <lg only when gh-drawer-open (dashboard.css + dashboard-shell.js). -->
+  <div class="app-sidebar-backdrop"
+       id="appSidebarBackdrop"
+       aria-hidden="true"></div>
+
+  <aside class="app-sidebar"
+         id="appSidebar"
+         th:attr="aria-label=#{shell.sidebarNavLabel}">
+    <div class="app-sidebar__top">
+      <div class="brand brand--sidebar">
+        <a th:href="@{/dashboard}" class="brand__sidebar-lockup" aria-label="GreenHelios">
+          <span class="brand__mark-chip">
+            <img class="brand__mark-photo"
+                 th:src="@{/images/greenhelios-logo-light.png}"
+                 src="/images/greenhelios-logo-light.png"
+                 alt=""
+                 width="44"
+                 height="44"
+                 decoding="async"/>
+          </span>
+          <span class="brand__wordmark">
+            <span class="brand__wordmark-title">GreenHelios</span>
+            <span class="brand__wordmark-sub" th:text="#{brand.realEstateLine}">REAL ESTATE</span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav" id="appSidebarNav">
+        <a th:href="@{/dashboard}"
+           class="sidebar-link"
+           th:classappend="${activePage == 'dashboard'} ? ' sidebar-link--active' : ''">
+          <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-dashboard"/></svg>
+          <span th:text="#{nav.dashboard}">Dashboard</span>
+        </a>
+
+        <a th:href="@{/profile}"
+           class="sidebar-link"
+           th:classappend="${activePage == 'profile'} ? ' sidebar-link--active' : ''">
+          <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-user"/></svg>
+          <span th:text="#{nav.profile}">Profile</span>
+        </a>
+
+        <a th:href="@{/properties}"
+           class="sidebar-link"
+           th:classappend="${activePage == 'properties'} ? ' sidebar-link--active' : ''">
+          <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-home"/></svg>
+          <span th:text="#{nav.properties}">Properties</span>
+        </a>
+
+        <a th:href="@{/reports}"
+           class="sidebar-link"
+           th:classappend="${activePage == 'reports'} ? ' sidebar-link--active' : ''">
+          <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-chart"/></svg>
+          <span th:text="#{nav.reports}">Reports</span>
+        </a>
+
+        <a th:href="@{/notifications}"
+           class="sidebar-link"
+           th:classappend="${activePage == 'notifications'} ? ' sidebar-link--active' : ''">
+          <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          <span th:text="#{nav.notifications}">Notifications</span>
+        </a>
+
+        <a th:href="@{/settings}"
+           class="sidebar-link"
+           th:classappend="${activePage == 'settings'} ? ' sidebar-link--active' : ''">
+          <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-settings"/></svg>
+          <span th:text="#{nav.settings}">Settings</span>
+        </a>
+
+        <a th:href="@{/help-center}"
+           class="sidebar-link"
+           th:classappend="${activePage == 'help-center'} ? ' sidebar-link--active' : ''">
+          <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-help"/></svg>
+          <span th:text="#{nav.help}">Help Center</span>
+        </a>
+      </nav>
     </div>
-
-    <nav class="sidebar-nav">
-      <a th:href="@{/dashboard}"
-         class="sidebar-link"
-         th:classappend="${activePage == 'dashboard'} ? ' sidebar-link--active' : ''">
-        <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-dashboard"/></svg>
-        <span>Dashboard</span>
-      </a>
-
-      <a th:href="@{/profile}"
-         class="sidebar-link"
-         th:classappend="${activePage == 'profile'} ? ' sidebar-link--active' : ''">
-        <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-user"/></svg>
-        <span>Profile</span>
-      </a>
-
-      <a th:href="@{/properties}"
-         class="sidebar-link"
-         th:classappend="${activePage == 'properties'} ? ' sidebar-link--active' : ''">
-        <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-home"/></svg>
-        <span>Properties</span>
-      </a>
-
-      <a th:href="@{/reports}"
-         class="sidebar-link"
-         th:classappend="${activePage == 'reports'} ? ' sidebar-link--active' : ''">
-        <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-chart"/></svg>
-        <span>Reports</span>
-      </a>
-
-      <a th:href="@{/notifications}"
-         class="sidebar-link"
-         th:classappend="${activePage == 'notifications'} ? ' sidebar-link--active' : ''">
-        <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-bell"/></svg>
-        <span>Notifications</span>
-      </a>
-
-      <a th:href="@{/settings}"
-         class="sidebar-link"
-         th:classappend="${activePage == 'settings'} ? ' sidebar-link--active' : ''">
-        <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-settings"/></svg>
-        <span>Settings</span>
-      </a>
-
-      <a th:href="@{/help-center}"
-         class="sidebar-link"
-         th:classappend="${activePage == 'help-center'} ? ' sidebar-link--active' : ''">
-        <svg class="lc sidebar-link__icon" aria-hidden="true"><use href="#i-help"/></svg>
-        <span>Help Center</span>
-      </a>
-    </nav>
-  </div>
-</aside>
+  </aside>
+</th:block>
 </body>
 </html>

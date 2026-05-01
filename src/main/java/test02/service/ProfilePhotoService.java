@@ -18,9 +18,18 @@ public class ProfilePhotoService {
 
     private static final List<String> ALLOWED_EXTENSIONS = List.of("jpg", "jpeg", "png", "webp");
     private final Path uploadDir;
+    private final String configuredAdminUsername;
+    private final String adminDefaultAvatarUrl;
 
-    public ProfilePhotoService(@Value("${app.uploads.dir:uploads/profile-photos}") String uploadDir) {
+    public ProfilePhotoService(
+            @Value("${app.uploads.dir:uploads/profile-photos}") String uploadDir,
+            @Value("${app.security.admin.username:}") String adminUsername,
+            @Value("${app.admin.default-avatar:/images/admin-avatar.png}") String adminDefaultAvatarUrl) {
         this.uploadDir = Path.of(uploadDir);
+        this.configuredAdminUsername = adminUsername == null ? "" : adminUsername.trim();
+        this.adminDefaultAvatarUrl = adminDefaultAvatarUrl == null || adminDefaultAvatarUrl.isBlank()
+                ? "/images/admin-avatar.png"
+                : adminDefaultAvatarUrl.trim();
     }
 
     public Optional<String> findProfilePhotoUrl(User user) {
@@ -33,6 +42,12 @@ public class ProfilePhotoService {
             if (Files.exists(candidate)) {
                 return Optional.of("/profile-uploads/" + candidate.getFileName());
             }
+        }
+
+        if (!configuredAdminUsername.isEmpty()
+                && user.getEmail() != null
+                && user.getEmail().equalsIgnoreCase(configuredAdminUsername)) {
+            return Optional.of(adminDefaultAvatarUrl);
         }
 
         return Optional.empty();

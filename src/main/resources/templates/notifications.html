@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}"
+      lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GREEN HELIOS | Notifications</title>
+  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
+  <title th:text="${#messages.msg('meta.app.title') + ' | ' + #messages.msg('notifications.metaTitle')}">GREEN HELIOS | Notifications</title>
 
   <link
           rel="stylesheet"
@@ -11,7 +14,6 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
-  <th:block th:replace="~{fragments/theme-boot :: theme-boot}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -19,14 +21,13 @@
   <div th:replace="~{fragments/sidebar :: sidebar('notifications')}"></div>
 
   <div class="app-main">
-    <div th:replace="~{fragments/topbar :: topbar('Notifications', 'Stay up to date with your latest activity and alerts.')}"></div>
+    <div th:replace="~{fragments/topbar :: topbar(#{notifications.pageTitle}, #{notifications.pageSubtitle})}"></div>
 
     <main class="notifications-page">
 
       <section class="notifications-intro">
-        <h1 class="page-head__title">Notifications</h1>
-        <p class="page-head__subtitle">
-          Stay up to date with your latest activity and alerts.
+        <h1 class="page-head__title" th:text="#{notifications.h1}">Notifications</h1>
+        <p class="page-head__subtitle" th:text="#{notifications.intro.sub}">
         </p>
       </section>
 
@@ -36,9 +37,8 @@
         <article class="notification-item" th:if="${!hasNotifications}">
           <div class="notification-item__icon notification-item__icon--blue"><svg class="lc"><use href="#i-bell"/></svg></div>
           <div class="notification-item__content">
-            <h3 class="notification-item__title">No Notifications Yet</h3>
-            <p class="notification-item__desc">
-              Enable email or push preferences in Settings to receive notifications.
+            <h3 class="notification-item__title" th:text="#{notifications.noneTitle}">No Notifications Yet</h3>
+            <p class="notification-item__desc" th:text="#{notifications.noneDesc}">
             </p>
           </div>
         </article>
@@ -61,17 +61,17 @@
 
       <section class="notifications-pagination">
         <div class="notifications-pagination__info"
-             th:text="${hasNotifications ? notificationCount + ' notifications' : '0 notifications'}">
+             th:text="${notificationsCountLabel}">
           0 notifications
         </div>
       </section>
 
       <footer class="page-footer-lite">
-        <span class="page-footer-lite__copy">© 2026 Meduza Inc. All rights reserved.</span>
+        <span class="page-footer-lite__copy" th:text="#{footer.copy}">©</span>
         <nav class="page-footer-lite__links">
-          <a th:href="@{/help-center}">Privacy Policy</a>
-          <a th:href="@{/help-center}">Terms of Service</a>
-          <a th:href="@{/help-center}">Contact Support</a>
+          <a th:href="@{/help-center}" th:text="#{footer.privacy}">Privacy Policy</a>
+          <a th:href="@{/help-center}" th:text="#{footer.terms}">Terms of Service</a>
+          <a th:href="@{/help-center}" th:text="#{footer.contact}">Contact Support</a>
         </nav>
       </footer>
 
