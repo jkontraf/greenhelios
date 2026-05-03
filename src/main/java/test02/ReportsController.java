@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -11,46 +13,59 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 import test02.dto.MonthOption;
 import test02.dto.NotificationType;
+import test02.dto.ReportsExpenseDeleteResponse;
+import test02.dto.ReportsExpenseDeleteResponse.ExpenseLegendRow;
 import test02.model.User;
 import test02.service.CurrentUserService;
 import test02.service.NotificationService;
 import test02.service.ReportService;
 
 import java.security.Principal;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 @Controller
 public class ReportsController {
+
+    private static final Set<String> REPORT_EXPENSE_CATEGORIES = Set.of(
+            "Cleaning", "Maintenance", "Electricity", "Water", "Other");
+
     private final ReportService reportService;
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final MessageSource messageSource;
+    private final MoneyFormatting moneyFormatting;
 
     public ReportsController(ReportService reportService,
                              CurrentUserService currentUserService,
                              NotificationService notificationService,
-                             MessageSource messageSource) {
+                             MessageSource messageSource,
+                             MoneyFormatting moneyFormatting) {
         this.reportService = reportService;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
         this.messageSource = messageSource;
+        this.moneyFormatting = moneyFormatting;
     }
 
     @GetMapping("/reports")
     public String reportsPage(@RequestParam(required = false) Integer month,
                               @RequestParam(defaultValue = "last30") String range,
                               @RequestParam(required = false) String txQuery,
-                              @RequestParam(required = false) String txType,
-                              @RequestParam(required = false) String txStatus,
+                              @RequestParam(required = false) String txCategory,
                               @RequestParam(required = false) String txProperty,
                               @RequestParam(required = false) Long propertyId,
                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -61,24 +76,22 @@ public class ReportsController {
         int selectedMonth = resolveSelectedMonth(month);
         String selectedRange = resolveRange(range);
         ReportService.ReportSnapshot snapshot = buildSnapshotForRange(selectedRange, selectedMonth, fromDate, toDate, user.getId(), propertyId);
-        String selectedTxType = defaultValue(txType);
-        String selectedTxStatus = defaultValue(txStatus);
         String selectedTxProperty = defaultValue(txProperty);
         String selectedTxQuery = defaultValue(txQuery);
-        List<ReportService.TransactionRow> transactions = filterTransactions(
-                snapshot.recentTransactions(),
+        String selectedTxCategory = defaultValue(txCategory);
+        List<ReportService.TransactionRow> expenseRows = filterReportExpenses(
+                snapshot.reportExpenseTransactions(),
                 selectedTxQuery,
-                selectedTxType,
-                selectedTxStatus,
+                selectedTxCategory,
                 selectedTxProperty
         );
         Locale locale = LocaleContextHolder.getLocale();
-        String paginationText = transactions.isEmpty()
-                ? messageSource.getMessage("reports.pagination.none", null, locale)
-                : messageSource.getMessage("reports.pagination.text", new Object[]{transactions.size()}, locale);
+        String paginationText = expenseRows.isEmpty()
+                ? messageSource.getMessage("reports.pagination.expenses.none", null, locale)
+                : messageSource.getMessage("reports.pagination.expenses.text", new Object[]{expenseRows.size()}, locale);
 
         model.addAttribute("reportsSnapshot", snapshot);
-        model.addAttribute("reportsTransactions", transactions);
+        model.addAttribute("reportsTransactions", expenseRows);
         model.addAttribute("reportsExpenseBreakdown", snapshot.expenseBreakdown());
         model.addAttribute("reportsDailyFinancial", snapshot.dailyFinancial());
         model.addAttribute("reportsExpenseChartData", snapshot.expenseChartData());
@@ -95,10 +108,9 @@ public class ReportsController {
         model.addAttribute("reportsToDate", snapshot.toDate());
         model.addAttribute("reportsDateFiltersOpen", "custom".equals(selectedRange));
         model.addAttribute("reportsTxQuery", selectedTxQuery);
-        model.addAttribute("reportsTxType", selectedTxType);
-        model.addAttribute("reportsTxStatus", selectedTxStatus);
+        model.addAttribute("reportsTxCategory", selectedTxCategory);
         model.addAttribute("reportsTxProperty", selectedTxProperty);
-        model.addAttribute("reportsTxFiltersOpen", hasTransactionFilters(selectedTxQuery, selectedTxType, selectedTxStatus, selectedTxProperty));
+        model.addAttribute("reportsTxFiltersOpen", hasTransactionFilters(selectedTxQuery, selectedTxCategory, selectedTxProperty));
         if (!model.containsAttribute("transactionForm")) {
             model.addAttribute("transactionForm", defaultTransactionForm());
         }
@@ -124,16 +136,15 @@ public class ReportsController {
             LocalDate returnToDate,
             Long returnPropertyId,
             String returnTxQuery,
-            String returnTxType,
-            String returnTxStatus,
+            String returnTxCategory,
             String returnTxProperty
     ) {
-        String range = normalizeReturnRange(returnRange);
-        UriComponentsBuilder b = UriComponentsBuilder.fromPath("/reports").queryParam("range", range);
-        if ("month".equals(range) && returnMonth != null && returnMonth >= 1 && returnMonth <= 12) {
+        String ra = normalizeReturnRange(returnRange);
+        UriComponentsBuilder b = UriComponentsBuilder.fromPath("/reports").queryParam("range", ra);
+        if ("month".equals(ra) && returnMonth != null && returnMonth >= 1 && returnMonth <= 12) {
             b.queryParam("month", returnMonth);
         }
-        if ("custom".equals(range)) {
+        if ("custom".equals(ra)) {
             if (returnFromDate != null) {
                 b.queryParam("fromDate", returnFromDate);
             }
@@ -147,11 +158,8 @@ public class ReportsController {
         if (returnTxQuery != null && !returnTxQuery.isBlank()) {
             b.queryParam("txQuery", returnTxQuery);
         }
-        if (returnTxType != null && !returnTxType.isBlank()) {
-            b.queryParam("txType", returnTxType);
-        }
-        if (returnTxStatus != null && !returnTxStatus.isBlank()) {
-            b.queryParam("txStatus", returnTxStatus);
+        if (returnTxCategory != null && !returnTxCategory.isBlank()) {
+            b.queryParam("txCategory", returnTxCategory);
         }
         if (returnTxProperty != null && !returnTxProperty.isBlank()) {
             b.queryParam("txProperty", returnTxProperty);
@@ -177,37 +185,47 @@ public class ReportsController {
         };
     }
 
-    private List<ReportService.TransactionRow> filterTransactions(List<ReportService.TransactionRow> transactions,
-                                                                  String query,
-                                                                  String type,
-                                                                  String status,
-                                                                  String property) {
-        var filteredTransactions = transactions.stream();
-        if (!type.isBlank()) {
-            filteredTransactions = filteredTransactions.filter(transaction -> transaction.type().equalsIgnoreCase(type));
+    private static String canonicalExpenseCategory(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "Other";
         }
-        if (!status.isBlank()) {
-            filteredTransactions = filteredTransactions.filter(transaction -> transaction.status().equalsIgnoreCase(status));
+        String trimmed = raw.trim();
+        for (String allowed : REPORT_EXPENSE_CATEGORIES) {
+            if (allowed.equalsIgnoreCase(trimmed)) {
+                return allowed;
+            }
+        }
+        return "Other";
+    }
+
+    private List<ReportService.TransactionRow> filterReportExpenses(List<ReportService.TransactionRow> expenseRowsOnly,
+                                                                     String query,
+                                                                     String expenseCategoryFilter,
+                                                                     String property) {
+        var stream = expenseRowsOnly.stream();
+        if (!expenseCategoryFilter.isBlank()) {
+            String needle = canonicalExpenseCategory(expenseCategoryFilter);
+            stream = stream.filter(t -> canonicalExpenseCategory(t.category()).equals(needle));
         }
         if (!property.isBlank()) {
-            filteredTransactions = filteredTransactions.filter(transaction -> transaction.propertyTitle().equalsIgnoreCase(property));
+            stream = stream.filter(transaction -> transaction.propertyTitle().equalsIgnoreCase(property));
         }
         if (!query.isBlank()) {
             String normalizedQuery = query.toLowerCase(Locale.ROOT);
-            filteredTransactions = filteredTransactions.filter(transaction ->
+            stream = stream.filter(transaction ->
                     contains(transaction.description(), normalizedQuery)
+                            || contains(transaction.category(), normalizedQuery)
                             || contains(transaction.propertyTitle(), normalizedQuery)
-                            || contains(transaction.type(), normalizedQuery)
                             || contains(transaction.status(), normalizedQuery)
                             || contains(String.valueOf(transaction.amount()), normalizedQuery)
             );
         }
 
-        return filteredTransactions.toList();
+        return stream.toList();
     }
 
-    private boolean hasTransactionFilters(String query, String type, String status, String property) {
-        return !query.isBlank() || !type.isBlank() || !status.isBlank() || !property.isBlank();
+    private boolean hasTransactionFilters(String query, String categoryFilter, String property) {
+        return !query.isBlank() || !categoryFilter.isBlank() || !property.isBlank();
     }
 
     private boolean contains(String value, String query) {
@@ -244,8 +262,7 @@ public class ReportsController {
                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate returnToDate,
                                     @RequestParam(required = false) Long returnPropertyId,
                                     @RequestParam(required = false) String returnTxQuery,
-                                    @RequestParam(required = false) String returnTxType,
-                                    @RequestParam(required = false) String returnTxStatus,
+                                    @RequestParam(required = false) String returnTxCategory,
                                     @RequestParam(required = false) String returnTxProperty,
                                     RedirectAttributes redirectAttributes,
                                     Principal principal) {
@@ -258,8 +275,7 @@ public class ReportsController {
                 returnToDate,
                 returnPropertyId,
                 returnTxQuery,
-                returnTxType,
-                returnTxStatus,
+                returnTxCategory,
                 returnTxProperty
         );
         if (bindingResult.hasErrors()) {
@@ -293,11 +309,99 @@ public class ReportsController {
         return redirect;
     }
 
+    @PostMapping(value = "/reports/expenses/delete", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<ReportsExpenseDeleteResponse> deleteExpense(
+            @RequestParam Long expenseId,
+            @RequestParam(defaultValue = "last30") String range,
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Long propertyId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) String txQuery,
+            @RequestParam(required = false) String txCategory,
+            @RequestParam(required = false) String txProperty,
+            Principal principal) {
+        Locale locale = LocaleContextHolder.getLocale();
+        User user = currentUserService.resolveAuthenticatedUser(principal);
+        if (!reportService.deleteManualExpenseOwnedBy(expenseId, user.getId())) {
+            return ResponseEntity.badRequest().body(
+                    ReportsExpenseDeleteResponse.failure(
+                            messageSource.getMessage("reports.delete.error", null, locale)
+                    ));
+        }
+
+        ReportService.ReportSnapshot snap = buildSnapshotForRange(
+                resolveRange(range),
+                resolveSelectedMonth(month),
+                fromDate,
+                toDate,
+                user.getId(),
+                propertyId
+        );
+
+        ReportsExpenseDeleteResponse body = buildExpenseDeleteRefreshPayload(snap, txQuery, txCategory, txProperty, locale);
+        return ResponseEntity.ok(body);
+    }
+
+    private ReportsExpenseDeleteResponse buildExpenseDeleteRefreshPayload(
+            ReportService.ReportSnapshot snap,
+            String txQueryRaw,
+            String txCategoryRaw,
+            String txPropertyRaw,
+            Locale locale) {
+        List<ReportService.TransactionRow> rows = filterReportExpenses(
+                snap.reportExpenseTransactions(),
+                defaultValue(txQueryRaw),
+                defaultValue(txCategoryRaw),
+                defaultValue(txPropertyRaw));
+        String paginationText = rows.isEmpty()
+                ? messageSource.getMessage("reports.pagination.expenses.none", null, locale)
+                : messageSource.getMessage("reports.pagination.expenses.text", new Object[]{rows.size()}, locale);
+
+        Map<String, BigDecimal> bd = snap.expenseBreakdown();
+        List<ExpenseLegendRow> legend = new ArrayList<>();
+        boolean empty = bd == null || bd.isEmpty();
+        if (!empty) {
+            bd.forEach((key, amt) ->
+                    legend.add(new ExpenseLegendRow(localizedExpenseCategory(key, locale), moneyFormatting.formatEur(amt))));
+        }
+
+        ReportService.ExpenseChartData ec = snap.expenseChartData();
+        ReportService.DailyChartData dc = snap.dailyChartData();
+        List<String> expenseLabels = ec != null ? ec.labels() : List.of();
+        List<BigDecimal> expenseValues = ec != null ? ec.values() : List.of();
+        List<String> dailyLabels = dc != null ? dc.labels() : List.of();
+        List<BigDecimal> dailyVals = dc != null ? dc.values() : List.of();
+
+        return new ReportsExpenseDeleteResponse(
+                true,
+                messageSource.getMessage("reports.delete.success", null, locale),
+                moneyFormatting.formatEur(snap.totalRevenue()),
+                moneyFormatting.formatEur(snap.totalExpenses()),
+                snap.occupancyRate() != null ? snap.occupancyRate() + "%" : "0.0%",
+                paginationText,
+                expenseLabels,
+                expenseValues,
+                dailyLabels,
+                dailyVals,
+                legend,
+                empty
+        );
+    }
+
+    private String localizedExpenseCategory(String canonicalKey, Locale locale) {
+        return messageSource.getMessage(
+                "reports.modal." + canonicalKey.toLowerCase(Locale.ROOT),
+                null,
+                locale);
+    }
+
     private ReportService.TransactionForm defaultTransactionForm() {
         return new ReportService.TransactionForm(
-                "INCOME",
+                "EXPENSE",
                 null,
-                "Other",
+                "",
                 null,
                 null,
                 ""

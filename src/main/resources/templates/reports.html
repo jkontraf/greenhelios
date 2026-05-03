@@ -24,12 +24,28 @@
     <div th:replace="~{fragments/topbar :: topbar(#{reports.pageTitle}, #{reports.pageSubtitle})}"></div>
 
     <main class="reports-page">
+      <div id="reportsPageContext" hidden class="reports-page-context"
+           th:data-delete-url="@{/reports/expenses/delete}"
+           th:data-csrf-parameter="${_csrf.parameterName}"
+           th:data-csrf-token="${_csrf.token}"
+           th:data-range="${reportsSelectedRange}"
+           th:data-month="${reportsSelectedMonth}"
+           th:data-property-id="${reportsSelectedPropertyId != null ? reportsSelectedPropertyId : ''}"
+           th:data-from-date="${reportsFromDate != null ? reportsFromDate : ''}"
+           th:data-to-date="${reportsToDate != null ? reportsToDate : ''}"
+           th:data-tx-query="${reportsTxQuery}"
+           th:data-tx-category="${reportsTxCategory}"
+           th:data-tx-property="${reportsTxProperty}">
+      </div>
 
       <section class="reports-topbar">
         <form class="reports-pill reports-pill--wide reports-property-form"
               th:action="@{/reports}"
               method="get"
               th:attr="aria-label=#{reports.selectPropertyAria}">
+          <input type="hidden" name="txQuery" th:value="${reportsTxQuery}" />
+          <input type="hidden" name="txCategory" th:value="${reportsTxCategory}" />
+          <input type="hidden" name="txProperty" th:value="${reportsTxProperty}" />
           <input type="hidden" name="range" th:value="${reportsSelectedRange}" />
           <input type="hidden" name="month" th:value="${reportsSelectedMonth}" />
           <input type="hidden" name="fromDate" th:value="${reportsFromDate}" />
@@ -70,11 +86,11 @@
       <div class="alert alert-danger" role="alert" th:if="${reportsTransactionError != null}" th:text="${reportsTransactionError}">
         Transaction could not be saved.
       </div>
-
+      <div id="reportsAjaxAlerts" class="reports-ajax-alerts mb-3" aria-live="polite"></div>
       <section class="reports-filters-row reports-filters-row--date-only">
         <div class="reports-date-filters">
           <a class="reports-tab"
-             th:href="@{/reports(range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
+             th:href="@{/reports(range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
              th:classappend="${reportsSelectedRange == 'last30'} ? ' reports-tab--active' : ''"
              th:text="#{reports.range.last30}">Last 30 Days</a>
           <button class="reports-icon-square"
@@ -92,6 +108,9 @@
             <input type="hidden" name="range" value="custom" />
             <input type="hidden" name="month" th:value="${reportsSelectedMonth}" />
             <input type="hidden" name="propertyId" th:value="${reportsSelectedPropertyId}" />
+            <input type="hidden" name="txQuery" th:value="${reportsTxQuery}" />
+            <input type="hidden" name="txCategory" th:value="${reportsTxCategory}" />
+            <input type="hidden" name="txProperty" th:value="${reportsTxProperty}" />
 
             <div class="properties-filter-panel__field">
               <label for="reportsFromDate" th:text="#{reports.date.from}">From</label>
@@ -111,7 +130,7 @@
 
             <div class="properties-filter-panel__actions">
               <a class="btn btn-sm btn-outline-dark"
-                 th:href="@{/reports(range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
+                 th:href="@{/reports(range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
                  th:text="#{reports.clear}">Clear</a>
               <button class="btn btn-sm btn-primary" type="submit" th:text="#{reports.apply}">Apply</button>
             </div>
@@ -125,7 +144,7 @@
             <div class="stat-card__icon stat-card__icon--purple"><svg class="lc"><use href="#i-wallet"/></svg></div>
           </div>
           <div class="stat-card__label" th:text="#{reports.kpi.totalRevenue}">Total Revenue</div>
-          <div class="stat-card__value reports-kpi__value"
+          <div class="stat-card__value reports-kpi__value" id="reportsKpiTotalRevenue"
                th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.totalRevenue) : '€0.00'}">€42,593.00</div>
         </article>
 
@@ -134,7 +153,7 @@
             <div class="stat-card__icon stat-card__icon--blue"><svg class="lc"><use href="#i-bed"/></svg></div>
           </div>
           <div class="stat-card__label" th:text="#{reports.kpi.occupancyRate}">Occupancy Rate</div>
-          <div class="stat-card__value reports-kpi__value"
+          <div class="stat-card__value reports-kpi__value" id="reportsKpiOccupancy"
                th:text="${reportsSnapshot != null ? reportsSnapshot.occupancyRate + '%' : '0.0%'}">86.4%</div>
         </article>
 
@@ -143,7 +162,7 @@
             <div class="stat-card__icon stat-card__icon--red"><svg class="lc"><use href="#i-receipt"/></svg></div>
           </div>
           <div class="stat-card__label" th:text="#{reports.kpi.totalExpenses}">Total Expenses</div>
-          <div class="stat-card__value reports-kpi__value"
+          <div class="stat-card__value reports-kpi__value" id="reportsKpiTotalExpenses"
                th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.totalExpenses) : '€0.00'}">€8,240.50</div>
         </article>
       </section>
@@ -159,7 +178,7 @@
             <canvas id="reportsExpenseChart"></canvas>
           </div>
 
-          <div class="reports-legend reports-legend--stacked">
+          <div id="reportsExpenseLegend" class="reports-legend reports-legend--stacked">
             <div class="reports-legend__row"
                  th:each="entry : ${reportsExpenseBreakdown}"
                  th:if="${reportsExpenseBreakdown != null and !#maps.isEmpty(reportsExpenseBreakdown)}">
@@ -179,6 +198,9 @@
             <form class="dashboard-month-form" th:action="@{/reports}" method="get">
               <input type="hidden" name="range" value="month" />
               <input type="hidden" name="propertyId" th:value="${reportsSelectedPropertyId}" />
+              <input type="hidden" name="txQuery" th:value="${reportsTxQuery}" />
+              <input type="hidden" name="txCategory" th:value="${reportsTxCategory}" />
+              <input type="hidden" name="txProperty" th:value="${reportsTxProperty}" />
               <select class="panel-dropdown dashboard-month-select"
                       name="month"
                       th:attr="aria-label=#{reports.month.ariaSelect}"
@@ -202,8 +224,8 @@
       <section class="panel-card reports-table-card">
         <div class="table-head reports-table-head">
           <div>
-            <h3 class="table-head__title" th:text="#{reports.table.recentTitle}">Recent Transactions</h3>
-            <p class="table-head__subtitle" th:text="#{reports.table.recentSubtitle}">Latest payouts and expense records</p>
+            <h3 class="table-head__title" th:text="#{reports.table.recentTitle}">Recent Expenses</h3>
+            <p class="table-head__subtitle" th:text="#{reports.table.recentSubtitle}">Latest expense records</p>
           </div>
 
           <form class="reports-table-tools" th:action="@{/reports}" method="get">
@@ -232,20 +254,14 @@
                  id="reportsTransactionFilterPanel"
                  th:hidden="${!reportsTxFiltersOpen}">
               <div class="properties-filter-panel__field">
-                <label for="reportsTxType" th:text="#{reports.filter.type}">Type</label>
-                <select id="reportsTxType" name="txType">
-                  <option value="" th:text="#{reports.filter.allTypes}">All types</option>
-                  <option value="INCOME" th:selected="${reportsTxType == 'INCOME'}" th:text="#{reports.modal.typeIncome}">Income</option>
-                  <option value="EXPENSE" th:selected="${reportsTxType == 'EXPENSE'}" th:text="#{reports.modal.typeExpense}">Expense</option>
-                </select>
-              </div>
-
-              <div class="properties-filter-panel__field">
-                <label for="reportsTxStatus" th:text="#{reports.filter.status}">Status</label>
-                <select id="reportsTxStatus" name="txStatus">
-                  <option value="" th:text="#{reports.filter.allStatuses}">All statuses</option>
-                  <option value="Completed" th:selected="${reportsTxStatus == 'Completed'}" th:text="#{reports.filter.completed}">Completed</option>
-                  <option value="Paid" th:selected="${reportsTxStatus == 'Paid'}" th:text="#{reports.filter.paid}">Paid</option>
+                <label for="reportsTxCategory" th:text="#{reports.filter.expenseCategory}">Expense category</label>
+                <select id="reportsTxCategory" name="txCategory">
+                  <option value="" th:selected="${reportsTxCategory == null or reportsTxCategory.isBlank()}" th:text="#{reports.filter.expenseAll}">All</option>
+                  <option value="Cleaning" th:selected="${reportsTxCategory == 'Cleaning'}" th:text="#{reports.modal.cleaning}">Cleaning</option>
+                  <option value="Maintenance" th:selected="${reportsTxCategory == 'Maintenance'}" th:text="#{reports.modal.maintenance}">Maintenance</option>
+                  <option value="Electricity" th:selected="${reportsTxCategory == 'Electricity'}" th:text="#{reports.modal.electricity}">Electricity</option>
+                  <option value="Water" th:selected="${reportsTxCategory == 'Water'}" th:text="#{reports.modal.water}">Water</option>
+                  <option value="Other" th:selected="${reportsTxCategory == 'Other'}" th:text="#{reports.modal.other}">Other</option>
                 </select>
               </div>
 
@@ -264,7 +280,7 @@
 
               <div class="properties-filter-panel__actions">
                 <a class="btn btn-sm btn-outline-dark"
-                   th:href="@{/reports(range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
+                   th:href="@{/reports(range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsSelectedRange == 'custom' ? reportsFromDate : null}, toDate=${reportsSelectedRange == 'custom' ? reportsToDate : null})}"
                    th:text="#{reports.clear}">Clear</a>
                 <button class="btn btn-sm btn-primary" type="submit" th:text="#{reports.apply}">Apply</button>
               </div>
@@ -280,34 +296,41 @@
               <th th:text="#{dashboard.table.col.date}">Date</th>
               <th th:text="#{reports.table.desc}">Description</th>
               <th th:text="#{dashboard.table.col.property}">Property</th>
-              <th th:text="#{reports.filter.type}">Type</th>
+              <th th:text="#{reports.table.colExpenseCategory}">Category</th>
               <th th:text="#{dashboard.table.col.amount}">Amount</th>
               <th th:text="#{dashboard.table.col.status}">Status</th>
+              <th class="reports-table-actions" th:text="#{reports.table.colActions}">Actions</th>
             </tr>
             </thead>
-            <tbody>
-            <tr th:if="${reportsTransactions == null or #lists.isEmpty(reportsTransactions)}">
-              <td colspan="6" class="text-center text-muted py-4" th:text="#{reports.table.noTx}">No transactions</td>
+            <tbody id="reportsExpenseTableBody">
+            <tr id="reportsExpenseEmptyRow"
+                th:classappend="${reportsTransactions != null and !#lists.isEmpty(reportsTransactions)} ? ' d-none' : ''">
+              <td colspan="7" class="text-center text-muted py-4" th:text="#{reports.table.noExpenses}">No expenses yet</td>
             </tr>
-            <tr th:each="tx : ${reportsTransactions}">
+            <tr th:each="tx : ${reportsTransactions}" th:data-expense-id="${tx.expenseId}">
               <td th:text="${tx.date != null ? #temporals.format(tx.date, 'MMM dd, yyyy') : '-'}">Mar 15, 2024</td>
               <td>
-                <div class="reports-table-main" th:text="${tx.description}">Booking Payment</div>
-                <div class="reports-table-sub" th:text="#{reports.table.recordedSubtitle}">Recorded</div>
+                <div class="reports-table-main" th:text="${tx.description}">Cleaning supplies</div>
+                <div class="reports-table-sub" th:text="#{reports.table.expenseRecordedSubtitle}">Expense record</div>
               </td>
               <td th:text="${tx.propertyTitle}">Athens Central Apt</td>
               <td>
-                <span class="pill"
-                      th:classappend="${tx.type == 'INCOME'} ? ' pill--green-soft' : ' pill--red-soft'">
-                  <span th:if="${tx.type == 'INCOME'}" th:text="#{reports.modal.typeIncome}">Income</span>
-                  <span th:if="${tx.type != 'INCOME'}" th:text="#{reports.modal.typeExpense}">Expense</span>
-                </span>
+                <span class="pill pill--red-soft"
+                      th:text="${tx.category != null ? #messages.msg('reports.modal.' + #strings.toLowerCase(tx.category)) : ''}">Cleaning</span>
               </td>
-              <td class="amount"
-                  th:classappend="${tx.type == 'INCOME'} ? ' amount--pos' : ' amount--neg'"
-                  th:text="${@moneyFormatting.formatSignedEur(tx.type == 'INCOME', tx.amount)}">+€0.00</td>
+              <td class="amount amount--neg"
+                  th:text="${@moneyFormatting.formatSignedEur(false, tx.amount)}">-€0.00</td>
               <td>
                 <span class="pill pill--green-soft" th:text="${tx.status}">Completed</span>
+              </td>
+              <td class="reports-table-actions text-end">
+                <button type="button"
+                        class="btn btn-outline-danger btn-sm reports-expense-delete-btn"
+                        th:data-expense-id="${tx.expenseId}"
+                        th:attr="aria-label=#{reports.table.deleteAria}">
+                  <svg class="lc lc--sm" aria-hidden="true"><use href="#i-trash"/></svg>
+                  <span class="d-none d-sm-inline" th:text="#{reports.table.delete}">Delete</span>
+                </button>
               </td>
             </tr>
             </tbody>
@@ -315,7 +338,7 @@
         </div>
 
         <div class="reports-pagination">
-          <div class="reports-pagination__info" th:text="${reportsPaginationText}">
+          <div class="reports-pagination__info" id="reportsExpensePaginationInfo" th:text="${reportsPaginationText}">
             Showing 1 to 5 of 142 transactions
           </div>
         </div>
@@ -361,8 +384,7 @@
       <input type="hidden" name="returnToDate" th:value="${reportsToDate}" />
       <input type="hidden" name="returnPropertyId" th:value="${reportsSelectedPropertyId}" />
       <input type="hidden" name="returnTxQuery" th:value="${reportsTxQuery}" />
-      <input type="hidden" name="returnTxType" th:value="${reportsTxType}" />
-      <input type="hidden" name="returnTxStatus" th:value="${reportsTxStatus}" />
+      <input type="hidden" name="returnTxCategory" th:value="${reportsTxCategory}" />
       <input type="hidden" name="returnTxProperty" th:value="${reportsTxProperty}" />
       <input type="hidden" id="transactionTypeInput" th:field="*{type}" />
       <div class="property-modal__body">
@@ -371,13 +393,13 @@
           <label th:text="#{reports.modal.transactionType}">Transaction Type</label>
           <div class="tx-type-toggle">
             <button id="incomeTypeBtn"
-                    th:classappend="${transactionForm != null and transactionForm.type() == 'EXPENSE'} ? '' : ' is-active'"
+                    th:classappend="${transactionForm != null && transactionForm.type() != null && #strings.equalsIgnoreCase(transactionForm.type(), 'INCOME')} ? ' is-active' : ''"
                     type="button">
               <svg class="lc lc--sm"><use href="#i-arrow-down"/></svg>
               <span th:text="#{reports.modal.typeIncome}">Income</span>
             </button>
             <button id="expenseTypeBtn"
-                    th:classappend="${transactionForm != null and transactionForm.type() == 'EXPENSE'} ? ' is-active' : ''"
+                    th:classappend="${transactionForm != null && (transactionForm.type() == null || #strings.equalsIgnoreCase(transactionForm.type(), 'EXPENSE'))} ? ' is-active' : ''"
                     type="button">
               <svg class="lc lc--sm"><use href="#i-arrow-up"/></svg>
               <span th:text="#{reports.modal.typeExpense}">Expense</span>
@@ -406,10 +428,12 @@
                   required
                   th:data-server-value="${transactionForm != null ? transactionForm.category() : ''}">
           </select>
-          <p class="text-muted small mb-0 mt-2" id="incomeBookingIncomeHint"
-             th:hidden="${transactionForm != null and transactionForm.type() != null and #strings.equalsIgnoreCase(transactionForm.type(), 'EXPENSE')}"
-             th:text="#{reports.modal.bookingIncomeHint}">
-          </p>
+          <div id="incomeModeHints"
+               class="mt-2"
+               th:hidden="${transactionForm != null && transactionForm.type() != null && #strings.equalsIgnoreCase(transactionForm.type(), 'EXPENSE')}">
+            <p class="text-muted small mb-2 mb-md-2" th:text="#{reports.modal.bookingIncomeHint}">Booking hint</p>
+            <p class="text-muted small mb-0" th:text="#{reports.modal.manualOtherIncomeHint}">Other income hint</p>
+          </div>
         </div>
 
         <div class="property-modal__field">
@@ -449,6 +473,34 @@
   </div>
 </div>
 
+<div class="property-modal" id="deleteExpenseConfirmModal" hidden>
+  <div class="property-modal__backdrop" id="deleteExpenseModalBackdrop"></div>
+  <div class="property-modal__panel" role="dialog" aria-modal="true" aria-labelledby="deleteExpenseConfirmTitle">
+    <div class="property-modal__header">
+      <div>
+        <h3 id="deleteExpenseConfirmTitle" th:text="#{reports.delete.confirmTitle}">Delete expense?</h3>
+        <div class="property-modal__header-sub" style="white-space: normal; max-width: 100%"
+             th:text="#{reports.delete.confirmText}">
+        </div>
+      </div>
+      <button class="property-modal__close"
+              id="deleteExpenseDismissBtn"
+              type="button"
+              th:attr="aria-label=#{reports.delete.closeAria}"><svg class="lc"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="property-modal__footer">
+      <button class="btn btn-outline-dark"
+              id="deleteExpenseCancelBtn"
+              type="button"
+              th:text="#{reports.delete.confirmCancel}">Cancel</button>
+      <button class="btn btn-danger"
+              id="deleteExpenseConfirmBtn"
+              type="button"
+              th:text="#{reports.delete.confirmDelete}">Delete</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -479,16 +531,55 @@
     const tickColor = '#94a3b8';
     const doughnutEmptyBg = isDark ? 'rgba(255,255,255,0.1)' : '#E5E9F0';
 
+    const deleteModal = document.getElementById('deleteExpenseConfirmModal');
+    const deleteBackdrop = document.getElementById('deleteExpenseModalBackdrop');
+    const deleteDismissBtn = document.getElementById('deleteExpenseDismissBtn');
+    const deleteCancelBtn = document.getElementById('deleteExpenseCancelBtn');
+    const deleteConfirmBtn = document.getElementById('deleteExpenseConfirmBtn');
+
+    let deleteSubmitting = false;
+    let pendingDeleteId = null;
+    let pendingDeleteRow = null;
+    let expenseChartInstance = null;
+    let dailyChartInstance = null;
+
+    function closeDeleteModal() {
+      if (!deleteModal) return;
+      deleteModal.hidden = true;
+      pendingDeleteId = null;
+      pendingDeleteRow = null;
+      syncBodyModalOpen();
+    }
+
+    function openDeleteModal(expenseId, row) {
+      pendingDeleteId = expenseId;
+      pendingDeleteRow = row;
+      if (!deleteModal) return;
+      deleteModal.hidden = false;
+      syncBodyModalOpen();
+      if (deleteConfirmBtn) {
+        deleteConfirmBtn.disabled = false;
+        deleteConfirmBtn.focus();
+      }
+    }
+
     function openModal() {
       if (!modal) return;
       modal.hidden = false;
-      document.body.classList.add('modal-open');
+      syncBodyModalOpen();
     }
     function closeModal() {
       if (!modal) return;
       modal.hidden = true;
-      document.body.classList.remove('modal-open');
+      syncBodyModalOpen();
     }
+
+    function syncBodyModalOpen() {
+      var openTx = modal && !modal.hidden;
+      var openDel = deleteModal && !deleteModal.hidden;
+      document.body.classList.toggle('modal-open', openTx || openDel);
+    }
+
     if (openBtn) openBtn.addEventListener('click', openModal);
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (closeBackdrop) closeBackdrop.addEventListener('click', closeModal);
@@ -527,20 +618,21 @@
     }
 
     const categorySelect = document.getElementById('transactionCategory');
-    const bookingIncomeHint = document.getElementById('incomeBookingIncomeHint');
+    const bookingIncomeHint = document.getElementById('incomeModeHints');
     const txCatLabels = {
       catSelect: /*[[#{reports.modal.catSelect}]]*/ 'Select',
       cleaning: /*[[#{reports.modal.cleaning}]]*/ 'Cleaning',
       maintenance: /*[[#{reports.modal.maintenance}]]*/ 'Maintenance',
       electricity: /*[[#{reports.modal.electricity}]]*/ 'Electricity',
       water: /*[[#{reports.modal.water}]]*/ 'Water',
-      other: /*[[#{reports.modal.other}]]*/ 'Other'
+      other: /*[[#{reports.modal.other}]]*/ 'Other',
+      otherIncome: /*[[#{reports.modal.otherIncome}]]*/ 'Other income'
     };
 
     function categoryDefsFor(type) {
       const defs = [];
       if (type === 'INCOME') {
-        defs.push(['Other', txCatLabels.other]);
+        defs.push(['Other', txCatLabels.otherIncome]);
         return defs;
       }
       defs.push(['', txCatLabels.catSelect]);
@@ -555,7 +647,7 @@
     function syncCategoryDropdown(type, preferValue) {
       if (!categorySelect) return;
       const prev = preferValue !== undefined && preferValue !== null ? String(preferValue) : categorySelect.value;
-      const defs = categoryDefsFor(type || 'INCOME');
+      const defs = categoryDefsFor(type || 'EXPENSE');
       categorySelect.innerHTML = '';
       defs.forEach(function (pair) {
         const opt = document.createElement('option');
@@ -588,29 +680,215 @@
     if (!typeInput) {
       /* noop */
     } else if (!typeInput.value) {
-      setType('INCOME');
+      setType('EXPENSE');
     } else {
       var t = String(typeInput.value).toUpperCase();
       setType(t === 'EXPENSE' ? 'EXPENSE' : 'INCOME');
     }
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && modal && !modal.hidden) closeModal();
-    });
+    }
 
     const hasError = /*[[${reportsTransactionError != null}]]*/ false;
     if (hasError && modal) openModal();
 
-    // Expense donut (Chart.js)
+    const expenseLegendEmptyMsg = /*[[#{reports.expense.none}]]*/ '';
+    const ajaxDeleteFallbackError = /*[[#{reports.delete.error}]]*/ 'Could not delete the expense.';
+
+    function escapeHtml(str) {
+      if (str == null || str === undefined) return '';
+      var div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+
+    function flashReportsAjaxAlert(kind, msg) {
+      var host = document.getElementById('reportsAjaxAlerts');
+      if (!host) return;
+      var cls = kind === 'success' ? 'alert-success' : 'alert-danger';
+      host.innerHTML = '<div class="alert ' + cls + ' mb-0" role="alert">' + escapeHtml(msg || '') + '</div>';
+      window.clearTimeout(host._ttl);
+      host._ttl = window.setTimeout(function () { host.innerHTML = ''; }, 8000);
+    }
+
+    function reportsPageDataset() {
+      var root = document.getElementById('reportsPageContext');
+      if (!root) return null;
+      var ds = root.dataset;
+      return {
+        deleteUrl: ds.deleteUrl,
+        csrfParameter: ds.csrfParameter,
+        csrfToken: ds.csrfToken,
+        range: ds.range || 'last30',
+        month: ds.month !== undefined ? ds.month : '',
+        propertyId: ds.propertyId || '',
+        fromDate: ds.fromDate || '',
+        toDate: ds.toDate || '',
+        txQuery: ds.txQuery || '',
+        txCategory: ds.txCategory || '',
+        txProperty: ds.txProperty || ''
+      };
+    }
+
+    function buildExpenseDeletePayload(ctx, expenseId) {
+      var p = new URLSearchParams();
+      p.set(ctx.csrfParameter, ctx.csrfToken);
+      p.set('expenseId', String(expenseId));
+      p.set('range', ctx.range || 'last30');
+      if (ctx.month !== undefined && ctx.month !== null && String(ctx.month).length > 0) {
+        p.set('month', String(ctx.month));
+      }
+      if (ctx.propertyId) p.set('propertyId', String(ctx.propertyId));
+      if (ctx.fromDate) p.set('fromDate', ctx.fromDate);
+      if (ctx.toDate) p.set('toDate', ctx.toDate);
+      if (ctx.txQuery) p.set('txQuery', ctx.txQuery);
+      if (ctx.txCategory) p.set('txCategory', ctx.txCategory);
+      if (ctx.txProperty) p.set('txProperty', ctx.txProperty);
+      return p;
+    }
+
+    function reconcileExpenseRowsEmptyState() {
+      var tbody = document.getElementById('reportsExpenseTableBody');
+      var emptyRow = document.getElementById('reportsExpenseEmptyRow');
+      if (!tbody || !emptyRow) return;
+      var n = tbody.querySelectorAll('tr[data-expense-id]').length;
+      if (n === 0) emptyRow.classList.remove('d-none');
+      else emptyRow.classList.add('d-none');
+    }
+
+    function patchExpenseDonut(chart, labels, rawValues, noDataLbl, paletteArr, emptyBg) {
+      if (!chart) return;
+      var vals = (rawValues || []).map(function (x) { return Number(x); });
+      var hasData = vals.some(function (v) { return v !== 0; });
+      var lbls = hasData ? (labels || []).slice() : [noDataLbl];
+      chart.data.labels = lbls.slice();
+      chart.data.datasets[0].data = hasData ? vals.slice() : [1];
+      chart.data.datasets[0].backgroundColor = hasData
+        ? lbls.map(function (_, i) { return paletteArr[i % paletteArr.length]; })
+        : [emptyBg];
+      chart.update();
+    }
+
+    function patchDailyFinancialBar(chart, labels, rawVals) {
+      if (!chart) return;
+      var lbls = (labels && labels.length > 0) ? labels.slice() : ['-'];
+      var src = rawVals || [];
+      var vals = lbls.map(function (_, i) { return Math.abs(Number(src[i]) || 0); });
+      var hasDaily = vals.some(function (v) { return v !== 0; });
+      chart.data.labels = lbls;
+      chart.data.datasets[0].data = hasDaily ? vals : lbls.map(function () { return 0; });
+      chart.update();
+    }
+
+    function renderExpenseLegendFromPayload(entries, legendEmpty, emptyLabel) {
+      var wrap = document.getElementById('reportsExpenseLegend');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      if (legendEmpty || !entries || !entries.length) {
+        wrap.innerHTML = '<div class="reports-legend__row"><span><i class="dot dot--blue"></i> <span>' +
+          escapeHtml(emptyLabel) + '</span></span><strong>€0.00</strong></div>';
+        return;
+      }
+      entries.forEach(function (row) {
+        var div = document.createElement('div');
+        div.className = 'reports-legend__row';
+        div.innerHTML = '<span><i class="dot dot--blue"></i> <span>' + escapeHtml(row.categoryLabel) + '</span></span>' +
+          '<strong>' + escapeHtml(row.amountFormatted) + '</strong>';
+        wrap.appendChild(div);
+      });
+    }
+
+    async function executePendingExpenseDelete() {
+      if (!pendingDeleteId || !pendingDeleteRow || deleteSubmitting) return;
+      var ctx = reportsPageDataset();
+      if (!ctx || !ctx.deleteUrl) {
+        flashReportsAjaxAlert('danger', ajaxDeleteFallbackError);
+        return;
+      }
+      deleteSubmitting = true;
+      if (deleteConfirmBtn) deleteConfirmBtn.disabled = true;
+      try {
+        var fd = buildExpenseDeletePayload(ctx, pendingDeleteId);
+        var res = await fetch(ctx.deleteUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          credentials: 'same-origin',
+          body: fd.toString()
+        });
+        var data = null;
+        try {
+          data = await res.json();
+        } catch (e1) {
+          data = null;
+        }
+        if (!data || !data.ok) {
+          flashReportsAjaxAlert('danger', data && data.message ? data.message : ajaxDeleteFallbackError);
+          return;
+        }
+        var rowRemoved = pendingDeleteRow;
+        pendingDeleteRow = null;
+        pendingDeleteId = null;
+        rowRemoved.remove();
+        reconcileExpenseRowsEmptyState();
+        var pag = document.getElementById('reportsExpensePaginationInfo');
+        if (pag && data.paginationText) pag.textContent = data.paginationText;
+        var kRev = document.getElementById('reportsKpiTotalRevenue');
+        if (kRev && data.totalRevenueFormatted) kRev.textContent = data.totalRevenueFormatted;
+        var kOcc = document.getElementById('reportsKpiOccupancy');
+        if (kOcc && data.occupancyRateLabel) kOcc.textContent = data.occupancyRateLabel;
+        var kEx = document.getElementById('reportsKpiTotalExpenses');
+        if (kEx && data.totalExpensesFormatted) kEx.textContent = data.totalExpensesFormatted;
+        renderExpenseLegendFromPayload(data.expenseLegendRows || [], !!data.expenseLegendEmpty, expenseLegendEmptyMsg);
+        patchExpenseDonut(expenseChartInstance, data.expenseChartLabels, data.expenseChartValues,
+            chartNoData, palette, doughnutEmptyBg);
+        patchDailyFinancialBar(dailyChartInstance, data.dailyChartLabels, data.dailyChartValues);
+        flashReportsAjaxAlert('success', data.message || '');
+        closeDeleteModal();
+      } catch (exc) {
+        flashReportsAjaxAlert('danger', ajaxDeleteFallbackError);
+      } finally {
+        deleteSubmitting = false;
+        if (deleteConfirmBtn) deleteConfirmBtn.disabled = false;
+      }
+    }
+
+    if (deleteBackdrop) deleteBackdrop.addEventListener('click', function () { if (!deleteSubmitting) closeDeleteModal(); });
+    if (deleteDismissBtn) deleteDismissBtn.addEventListener('click', function () { if (!deleteSubmitting) closeDeleteModal(); });
+    if (deleteCancelBtn) deleteCancelBtn.addEventListener('click', function () { if (!deleteSubmitting) closeDeleteModal(); });
+    if (deleteConfirmBtn) deleteConfirmBtn.addEventListener('click', function () { executePendingExpenseDelete(); });
+
+    var expenseTbodyEl = document.getElementById('reportsExpenseTableBody');
+    if (expenseTbodyEl) expenseTbodyEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.reports-expense-delete-btn');
+      if (!btn || !expenseTbodyEl.contains(btn)) return;
+      var idRaw = btn.getAttribute('data-expense-id');
+      if (!idRaw) return;
+      var rowEl = btn.closest('tr');
+      openDeleteModal(idRaw, rowEl);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (deleteModal && !deleteModal.hidden && !deleteSubmitting) closeDeleteModal();
+      else if (modal && !modal.hidden) closeModal();
+    });
+
+    const expenseNumsInit = (expenseValues || []).map(function (v) { return Number(v); });
+    const hasDataInitExpense = expenseNumsInit.some(function (v) { return v !== 0; });
+    const dlInit = dailyLabels.length > 0 ? dailyLabels : ['-'];
+    const dailyNumsInit = (dailyValues || []).map(function (v) { return Number(v); });
+    const hasDailyInit = dailyNumsInit.some(function (v) { return v !== 0; });
+
     if (expenseCanvas && typeof Chart !== 'undefined') {
-      const hasData = Array.isArray(expenseValues) && expenseValues.some(v => Number(v) !== 0);
-      new Chart(expenseCanvas, {
+      expenseChartInstance = new Chart(expenseCanvas, {
         type: 'doughnut',
         data: {
-          labels: hasData ? expenseLabels : [chartNoData],
+          labels: hasDataInitExpense ? expenseLabels : [chartNoData],
           datasets: [{
-            data: hasData ? expenseValues : [1],
-            backgroundColor: hasData
+            data: hasDataInitExpense ? expenseNumsInit : [1],
+            backgroundColor: hasDataInitExpense
               ? expenseLabels.map((_, i) => palette[i % palette.length])
               : [doughnutEmptyBg],
             borderWidth: 0
@@ -625,15 +903,13 @@
       });
     }
 
-    // Monthly bar (Chart.js)
     if (dailyCanvas && typeof Chart !== 'undefined') {
-      const hasDaily = Array.isArray(dailyValues) && dailyValues.some(v => Number(v) !== 0);
-      new Chart(dailyCanvas, {
+      dailyChartInstance = new Chart(dailyCanvas, {
         type: 'bar',
         data: {
-          labels: dailyLabels.length > 0 ? dailyLabels : ['-'],
+          labels: dlInit,
           datasets: [{
-            data: hasDaily ? dailyValues.map(v => Math.abs(Number(v) || 0)) : [0],
+            data: hasDailyInit ? dailyNumsInit.map(function (v) { return Math.abs(v); }) : dlInit.map(() => 0),
             backgroundColor: '#00C896',
             borderRadius: 8,
             borderSkipped: false,
@@ -651,6 +927,8 @@
         }
       });
     }
+
+    reconcileExpenseRowsEmptyState();
   })();
 </script>
 </body>

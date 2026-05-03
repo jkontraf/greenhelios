@@ -159,6 +159,11 @@ public class ReportService {
                 ? mergeTransactionsInRange(incomesInRange, expensesInRange)
                 : mergeTransactions(userId);
         List<TransactionRow> recentTransactions = rows;
+        List<TransactionRow> reportExpenseTransactions = expensesInRange.stream()
+                .map(this::toTransactionRow)
+                .sorted(Comparator.comparing(TransactionRow::date).reversed())
+                .toList();
+
         String paginationText = rows.size() + " transactions in range";
 
         Map<String, BigDecimal> expenseBreakdown = buildExpenseBreakdown(expensesInRange);
@@ -177,6 +182,7 @@ public class ReportService {
                 netProfit,
                 occupancyRate,
                 recentTransactions,
+                reportExpenseTransactions,
                 rows.size(),
                 paginationText,
                 expenseBreakdown,
@@ -266,6 +272,24 @@ public class ReportService {
         expenseRepository.save(expense);
 
         return TransactionCreationResult.success("Expense transaction saved");
+    }
+
+    /**
+     * Removes a persisted manual expense that belongs to the given user ({@link Expense#getProperty()}
+     * owner's id). Booking income lives on {@link Income} rows and occupancy math, not {@link Expense},
+     * so this path never deletes calculated booking revenue.
+     */
+    @Transactional
+    public boolean deleteManualExpenseOwnedBy(Long expenseId, Long userId) {
+        if (expenseId == null || userId == null) {
+            return false;
+        }
+        Optional<Expense> row = expenseRepository.findByIdAndProperty_User_Id(expenseId, userId);
+        if (row.isEmpty()) {
+            return false;
+        }
+        expenseRepository.delete(row.get());
+        return true;
     }
 
     private Map<String, BigDecimal> buildExpenseBreakdown(Long userId, LocalDate from, LocalDate to) {
@@ -466,13 +490,17 @@ public class ReportService {
     }
 
     private TransactionRow toTransactionRow(Income income) {
+        String cat = income.getCategory();
+        String category = cat == null || cat.isBlank() ? "Other" : cat.trim();
         return new TransactionRow(
                 income.getDate(),
                 descriptionOrDefault(income.getDescription(), "Income"),
                 income.getProperty().getTitle(),
                 "INCOME",
                 income.getAmount(),
-                "Completed"
+                "Completed",
+                category,
+                null
         );
     }
 
@@ -483,7 +511,9 @@ public class ReportService {
                 expense.getProperty().getTitle(),
                 "EXPENSE",
                 expense.getAmount(),
-                "Paid"
+                "Paid",
+                normalizeExpenseCategory(expense.getCategory()),
+                expense.getId()
         );
     }
 
@@ -499,6 +529,7 @@ public class ReportService {
             BigDecimal netProfit,
             BigDecimal occupancyRate,
             List<TransactionRow> recentTransactions,
+            List<TransactionRow> reportExpenseTransactions,
             int totalTransactions,
             String paginationText,
             Map<String, BigDecimal> expenseBreakdown,
@@ -529,7 +560,11 @@ public class ReportService {
             String propertyTitle,
             String type,
             BigDecimal amount,
-            String status
+            String status,
+            /** Expense canonical category ({@code Cleaning}, …); income rows use persisted income category. */
+            String category,
+            /** Populated only for expense rows originating from {@link Expense}; {@code null} for income merges. */
+            Long expenseId
     ) {
     }
 

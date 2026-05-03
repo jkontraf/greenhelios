@@ -14,6 +14,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import test02.model.Notification;
 import test02.model.Property;
+import test02.model.Expense;
 import test02.model.User;
 import test02.repository.ExpenseRepository;
 import test02.repository.IncomeRepository;
@@ -201,6 +202,45 @@ class WebFlowIntegrationTest {
         assertThat(incomeRepository.findAll().getFirst().getCategory()).isEqualTo("Other");
         assertThat(notificationRepository.findTop50ByUserIdOrderByCreatedAtDescIdDesc(user.getId()))
                 .anyMatch(notification -> "Transaction Added".equals(notification.getTitle()));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void deleteReportExpenseJson_removesExpenseForOwner() throws Exception {
+        User user = userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = new Property(
+                null, "Delete Expense Apt", "Athens", "Residential",
+                "80 sqm", "Occupied", new BigDecimal("1000"), "A", 2, 1, 2, "property-card__image--one", user
+        );
+        property = propertyRepository.save(property);
+        Expense expense = expenseRepository.save(
+                new Expense("Cleaning", new BigDecimal("40.50"), LocalDate.of(2026, 5, 1), "supply", property));
+
+        mockMvc.perform(post("/reports/expenses/delete")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("expenseId", expense.getId().toString())
+                        .param("range", "last30")
+                        .param("propertyId", property.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.totalExpensesFormatted").exists());
+
+        assertThat(expenseRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void deleteReportExpenseJson_unknownExpenseReturnsBadRequest() throws Exception {
+        userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+
+        mockMvc.perform(post("/reports/expenses/delete")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("expenseId", "999999999")
+                        .param("range", "last30"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.ok").value(false));
     }
 
     @Test

@@ -1035,6 +1035,26 @@ canvas {
     padding-bottom: 10px;
 }
 
+.reports-table-actions {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.reports-expense-delete-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.625rem;
+    font-size: 0.8125rem;
+}
+
+.reports-expense-delete-btn svg {
+    pointer-events: none;
+}
+
 .reports-table-head {
     margin-bottom: 16px;
 }
