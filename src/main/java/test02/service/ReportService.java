@@ -158,8 +158,8 @@ public class ReportService {
         List<TransactionRow> rows = filterTransactionsByRange
                 ? mergeTransactionsInRange(incomesInRange, expensesInRange)
                 : mergeTransactions(userId);
-        List<TransactionRow> recentTransactions = rows.stream().limit(5).toList();
-        String paginationText = "Showing 1 to " + recentTransactions.size() + " of " + rows.size() + " transactions";
+        List<TransactionRow> recentTransactions = rows;
+        String paginationText = rows.size() + " transactions in range";
 
         Map<String, BigDecimal> expenseBreakdown = buildExpenseBreakdown(expensesInRange);
         List<DailyNetAmount> dailyFinancial = buildDailyFinancial(incomesInRange, expensesInRange, bookingScope, from, to);

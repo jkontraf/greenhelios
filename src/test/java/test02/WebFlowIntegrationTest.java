@@ -195,7 +195,7 @@ class WebFlowIntegrationTest {
                         .param("amount", "250.00")
                         .param("description", "Integration income"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reports"));
+                .andExpect(redirectedUrl("/reports?range=last30"));
 
         assertThat(incomeRepository.findAll()).hasSize(1);
         assertThat(incomeRepository.findAll().getFirst().getCategory()).isEqualTo("Other");
@@ -221,7 +221,7 @@ class WebFlowIntegrationTest {
                         .param("amount", "250.00")
                         .param("description", "Invalid type"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reports"));
+                .andExpect(redirectedUrl("/reports?range=last30"));
 
         assertThat(incomeRepository.findAll()).isEmpty();
         assertThat(expenseRepository.findAll()).isEmpty();
@@ -493,7 +493,7 @@ class WebFlowIntegrationTest {
                         .param("amount", "250.00")
                         .param("description", "Cross-owner income"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reports"));
+                .andExpect(redirectedUrl("/reports?range=last30"));
 
         assertThat(incomeRepository.findAll()).isEmpty();
         assertThat(ownerA.getEmail()).isEqualTo("owner-a@test.local");
