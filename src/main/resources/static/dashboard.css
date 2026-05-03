@@ -1188,6 +1188,11 @@ canvas {
     color: var(--muted-foreground);
 }
 
+.profile-photo-inline-error:not([hidden]) {
+    margin: 6px 0 10px;
+    max-width: 36rem;
+}
+
 .profile-photo-actions {
     display: flex;
     gap: 10px;
@@ -2904,6 +2909,166 @@ body {
     height: 1px;
     background: var(--gh-border-soft);
     margin: 4px 0;
+}
+
+/* Semantic token utilities (Tailwind-ish) — used by notification dropdown */
+.nb-bg-card {
+    background: var(--card);
+}
+
+.nb-text-card-foreground {
+    color: var(--card-foreground);
+}
+
+.nb-text-muted-foreground {
+    color: var(--muted-foreground);
+}
+
+.nb-border-border {
+    border-color: var(--border);
+}
+
+.nb-hover-bg-muted:hover {
+    background: var(--muted-bg);
+}
+
+.notification-bell {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.notification-bell__trigger {
+    position: relative;
+}
+
+.notification-bell__badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    padding: 0 4px;
+    border-radius: 999px;
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1.125rem;
+    text-align: center;
+    background: var(--primary);
+    color: var(--card);
+    pointer-events: none;
+}
+
+.notification-bell__dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(100vw - 24px, 340px);
+    z-index: 70;
+}
+
+.notification-bell.is-open .notification-bell__dropdown {
+    animation: gh-notif-dd-enter .14s ease-out;
+}
+
+@keyframes gh-notif-dd-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.notification-dropdown__surface {
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: var(--gh-shadow-card, 0 10px 30px rgba(15, 23, 42, .12));
+    overflow: hidden;
+}
+
+.notification-dropdown__items {
+    display: flex;
+    flex-direction: column;
+}
+
+.notification-dropdown__item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+}
+
+.notification-dropdown__item + .notification-dropdown__item {
+    border-top: 1px solid var(--border);
+}
+
+.notification-dropdown__item-icon-scale.notification-item__icon {
+    width: 31px;
+    height: 31px;
+    font-size: 0.82rem;
+}
+
+.notification-dropdown__text {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-dropdown__title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.notification-dropdown__desc {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.notification-dropdown__scroll {
+    max-height: min(320px, 60vh);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.notification-dropdown__empty {
+    padding: 22px 16px;
+    font-size: 0.855rem;
+    text-align: center;
+    line-height: 1.45;
+}
+
+.notification-dropdown__empty-icon {
+    width: 36px;
+    height: 36px;
+    margin: 0 auto 10px;
+    opacity: .52;
+}
+
+.notification-dropdown__footer.nb-border-border {
+    border-top: 1px solid var(--border);
+}
+
+.notification-dropdown__footer-link {
+    display: block;
+    padding: 10px 12px;
+    font-size: 0.865rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.notification-dropdown__footer-link:focus-visible,
+.notification-bell__trigger:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+[data-theme="dark"] .notification-dropdown__surface {
+    box-shadow: 0 10px 32px rgba(0, 0, 0, .45);
 }
 
 /* Page head + segment polish */

@@ -5,8 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import test02.model.Notification;
 import test02.model.Property;
@@ -16,10 +19,18 @@ import test02.repository.IncomeRepository;
 import test02.repository.NotificationRepository;
 import test02.repository.PropertyRepository;
 import test02.repository.UserRepository;
+import test02.service.ProfilePhotoService;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -27,17 +38,34 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class WebFlowIntegrationTest {
+
+    private static final Path PROFILE_UPLOAD_TMP_DIR;
+
+    static {
+        try {
+            PROFILE_UPLOAD_TMP_DIR = Files.createTempDirectory("test02-profile-photo");
+        } catch (IOException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    @DynamicPropertySource
+    static void registerProfileUploadDir(DynamicPropertyRegistry registry) {
+        registry.add("app.uploads.dir", () -> PROFILE_UPLOAD_TMP_DIR.toAbsolutePath().toString());
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -61,7 +89,8 @@ class WebFlowIntegrationTest {
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
-    void cleanState() {
+    void cleanState() throws IOException {
+        purgeDirectory(PROFILE_UPLOAD_TMP_DIR);
         notificationRepository.deleteAll();
         incomeRepository.deleteAll();
         expenseRepository.deleteAll();
@@ -80,7 +109,24 @@ class WebFlowIntegrationTest {
     void loginPageLoadsForAnonymous() throws Exception {
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("login"));
+                .andExpect(view().name("login"))
+                .andExpect(content().string(containsString("/forgot-password")));
+    }
+
+    @Test
+    void forgotPasswordPageLoadsForAnonymousWithDemoMessage() throws Exception {
+        mockMvc.perform(get("/forgot-password"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("forgot-password"))
+                .andExpect(content().string(containsString("Password reset is not available in demo mode")));
+    }
+
+    @Test
+    @WithMockUser
+    void authenticatedUserRedirectedAwayFromForgotPassword() throws Exception {
+        mockMvc.perform(get("/forgot-password"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"));
     }
 
     /** Smoke: theme-boot defaults to dark unless localStorage gh-theme is explicitly 'light'. */
@@ -193,6 +239,38 @@ class WebFlowIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "bell-smoke@test.local", roles = {"ADMIN"})
+    void dashboardIncludesNotificationBellInTopBar() throws Exception {
+        userRepository.save(new User("bell-smoke@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        mockMvc.perform(get("/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("notificationBell")));
+    }
+
+    @Test
+    @WithMockUser(username = "markread@test.local", roles = {"ADMIN"})
+    void notificationMarkReadEndpointMarksRowsSeen() throws Exception {
+        User u = userRepository.save(new User("markread@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        notificationRepository.save(new Notification(
+                u,
+                "Hello",
+                "Body text",
+                "notification-item__icon--green",
+                "✓",
+                LocalDateTime.now()));
+
+        assertThat(notificationRepository.countByUserIdAndSeenIsFalse(u.getId())).isEqualTo(1L);
+
+        mockMvc.perform(post("/notifications/mark-read")
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        assertThat(notificationRepository.countByUserIdAndSeenIsFalse(u.getId())).isZero();
+        assertThat(notificationRepository.findTop50ByUserIdOrderByCreatedAtDescIdDesc(u.getId()).getFirst().isSeen())
+                .isTrue();
+    }
+
+    @Test
     @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
     void propertiesFlowSmokeCoverage() throws Exception {
         User user = userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
@@ -283,7 +361,8 @@ class WebFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("profile"))
                 .andExpect(model().attributeExists("profileForm"))
-                .andExpect(model().attribute("profileEmail", "profile@test.local"));
+                .andExpect(model().attribute("profileEmail", "profile@test.local"))
+                .andExpect(model().attribute("profilePhotoMaxSidePx", ProfilePhotoService.MAX_SIDE_PX));
     }
 
     @Test
@@ -492,5 +571,75 @@ class WebFlowIntegrationTest {
                         .param("confirmPassword", "password99"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("register"));
+    }
+
+    private static void purgeDirectory(Path dir) throws IOException {
+        if (!Files.isDirectory(dir)) {
+            return;
+        }
+        try (Stream<Path> list = Files.list(dir)) {
+            list.forEach(p -> {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (IOException ignored) {
+                }
+            });
+        }
+    }
+
+    private static byte[] integrationPngBytes(int w, int h) throws IOException {
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", baos);
+        return baos.toByteArray();
+    }
+
+    @Test
+    @WithMockUser(username = "profile-photo-dim@test.local", roles = {"ADMIN"})
+    void profilePhotoRejectsDimensionsAboveMaximum() throws Exception {
+        userRepository.save(new User("profile-photo-dim@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        byte[] tooBig = integrationPngBytes(401, 200);
+
+        mockMvc.perform(multipart("/profile/photo")
+                        .file(new MockMultipartFile("profilePhoto", "big.png", "image/png", tooBig))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/profile"))
+                .andExpect(flash().attributeExists("profileErrorMessage"));
+
+        try (Stream<Path> list = Files.list(PROFILE_UPLOAD_TMP_DIR)) {
+            assertThat(list.findAny()).isEmpty();
+        }
+    }
+
+    @Test
+    @WithMockUser(username = "profile-photo-ok@test.local", roles = {"ADMIN"})
+    void profilePhotoAcceptsMaxDimensions() throws Exception {
+        User user = userRepository.save(new User("profile-photo-ok@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        byte[] ok = integrationPngBytes(400, 400);
+
+        mockMvc.perform(multipart("/profile/photo")
+                        .file(new MockMultipartFile("profilePhoto", "ok.png", "image/png", ok))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/profile"))
+                .andExpect(flash().attributeExists("profileSuccessMessage"));
+
+        Path expected = PROFILE_UPLOAD_TMP_DIR.resolve("user-" + user.getId() + ".png");
+        assertThat(Files.exists(expected)).isTrue();
+    }
+
+    @Test
+    @WithMockUser(username = "profile-photo-badbytes@test.local", roles = {"ADMIN"})
+    void profilePhotoRejectsUnreadablePayload() throws Exception {
+        userRepository.save(new User("profile-photo-badbytes@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+
+        mockMvc.perform(multipart("/profile/photo")
+                        .file(new MockMultipartFile("profilePhoto", "broken.jpg", "image/jpeg",
+                                new byte[]{9, 9, 9, 9, 9, 9}))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/profile"))
+                .andExpect(flash().attributeExists("profileErrorMessage"));
     }
 }

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Reusable notification bell + dropdown for authenticated top bar.
+  Expects ControllerAdvice-provided model attributes plus page CSRF.
+-->
+<th:block th:fragment="notificationBell">
+  <div class="notification-bell"
+       id="notificationBell"
+       th:attr="data-csrf-parameter=${_csrf.parameterName},
+                data-csrf-token=${_csrf.token}"
+       th:data-mark-read-url="@{/notifications/mark-read}"
+       th:classappend="${topbarUnreadNotificationCount != null and topbarUnreadNotificationCount > 0} ? ' notification-bell--unread'">
+
+    <button type="button"
+            class="notification-bell__trigger topbar-icon-btn"
+            id="notificationBellTrigger"
+            aria-expanded="false"
+            aria-controls="notificationBellDropdown"
+            th:attr="aria-label=#{topbar.notifications.aria}">
+      <svg class="lc" aria-hidden="true" width="20" height="20"><use href="#i-bell"/></svg>
+      <span class="notification-bell__badge"
+            th:if="${topbarUnreadNotificationCount != null and topbarUnreadNotificationCount > 0}"
+            th:text="${topbarUnreadNotificationCount > 99 ? '99+' : topbarUnreadNotificationCount}">
+        3
+      </span>
+    </button>
+
+    <div class="notification-bell__dropdown"
+         id="notificationBellDropdown"
+         role="region"
+         th:attr="aria-label=#{topbar.notifications.region}"
+         hidden>
+      <div class="notification-dropdown__surface nb-bg-card nb-text-card-foreground nb-border-border">
+
+        <th:block th:if="${topbarNotificationPreview != null && !topbarNotificationPreview.isEmpty()}">
+          <div class="notification-dropdown__scroll">
+            <div class="notification-dropdown__items">
+              <div class="notification-dropdown__item nb-hover-bg-muted"
+                   th:each="item : ${topbarNotificationPreview}">
+                <div class="notification-item__icon notification-dropdown__item-icon-scale"
+                     th:classappend="${item.iconClass}">
+                  <span th:text="${item.iconSymbol}" aria-hidden="true"></span>
+                </div>
+                <div class="notification-dropdown__text">
+                  <div class="notification-dropdown__title nb-text-card-foreground" th:text="${item.title}">Title</div>
+                  <p class="notification-dropdown__desc nb-text-muted-foreground" th:text="${item.description}">Body</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </th:block>
+
+        <div class="notification-dropdown__empty nb-text-muted-foreground"
+             th:if="${topbarNotificationPreview == null || topbarNotificationPreview.isEmpty()}">
+          <svg class="lc notification-dropdown__empty-icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          <p th:text="#{topbar.notifications.empty}">No notifications yet.</p>
+        </div>
+
+        <div class="notification-dropdown__footer nb-border-border">
+          <a th:href="@{/notifications}"
+             class="notification-dropdown__footer-link nb-text-card-foreground nb-hover-bg-muted"
+             th:text="#{topbar.notifications.viewAll}">View all</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.getElementById('notificationBell');
+      var trigger = document.getElementById('notificationBellTrigger');
+      var panel = document.getElementById('notificationBellDropdown');
+      if (!root || !trigger || !panel) return;
+
+      var param = root.getAttribute('data-csrf-parameter');
+      var token = root.getAttribute('data-csrf-token');
+      var markReadUrl = root.getAttribute('data-mark-read-url');
+
+      function stripBadgeLocally() {
+        root.classList.remove('notification-bell--unread');
+        var badge = root.querySelector('.notification-bell__badge');
+        if (badge) {
+          badge.remove();
+        }
+      }
+
+      function closeBell() {
+        root.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+        panel.setAttribute('hidden', 'hidden');
+      }
+
+      function openBell() {
+        document.dispatchEvent(new Event('gh:close-topbar-profile'));
+        root.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        panel.removeAttribute('hidden');
+        if (param && token && markReadUrl && root.classList.contains('notification-bell--unread')) {
+          var fd = new FormData();
+          fd.append(param, token);
+          fetch(markReadUrl, {method: 'POST', body: fd, credentials: 'same-origin'})
+            .then(function (res) {
+              if (res && res.ok) {
+                stripBadgeLocally();
+              }
+            })
+            .catch(function () { /* badge clears on full page load */ });
+        }
+      }
+
+      function toggleBell(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (root.classList.contains('is-open')) {
+          closeBell();
+        } else {
+          openBell();
+        }
+      }
+
+      document.addEventListener('gh:close-topbar-notification', closeBell);
+
+      trigger.addEventListener('click', toggleBell);
+      trigger.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          toggleBell(e);
+        }
+        if (e.key === 'Escape') {
+          closeBell();
+        }
+      });
+
+      panel.querySelectorAll('a').forEach(function (a) {
+        a.addEventListener('click', closeBell);
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!root.contains(e.target)) {
+          closeBell();
+        }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          closeBell();
+        }
+      });
+    })();
+  </script>
+</th:block>
+</body>
+</html>

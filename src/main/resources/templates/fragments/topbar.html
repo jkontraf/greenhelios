@@ -50,6 +50,8 @@
       <svg class="lc icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
     </button>
 
+    <th:block th:replace="~{fragments/notification-bell :: notificationBell}"/>
+
     <div class="topbar-profile" id="topbarProfile" tabindex="0" aria-haspopup="true" aria-expanded="false"
          th:with="authenticated=${#authentication?.name != null && #authentication.name != 'anonymousUser'},
                   nm=${authenticated ? #authentication.name : ''},
@@ -97,29 +99,31 @@
   </div>
 </header>
 
-<script>
-  (function () {
-    var wrap = document.getElementById('topbarProfile');
-    if (!wrap) return;
-    function close() {
-      wrap.classList.remove('is-open');
-      wrap.setAttribute('aria-expanded', 'false');
-    }
-    function toggle(e) {
-      e.stopPropagation();
-      var open = wrap.classList.toggle('is-open');
-      wrap.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    wrap.addEventListener('click', toggle);
-    wrap.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { toggle(e); }
-      if (e.key === 'Escape') { close(); }
-    });
-    document.addEventListener('click', function (e) {
-      if (!wrap.contains(e.target)) close();
-    });
+  <script>
+    (function () {
+      var wrap = document.getElementById('topbarProfile');
+      if (!wrap) return;
+      function close() {
+        wrap.classList.remove('is-open');
+        wrap.setAttribute('aria-expanded', 'false');
+      }
+      function toggle(e) {
+        e.stopPropagation();
+        document.dispatchEvent(new Event('gh:close-topbar-notification'));
+        var open = wrap.classList.toggle('is-open');
+        wrap.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      wrap.addEventListener('click', toggle);
+      wrap.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { toggle(e); }
+        if (e.key === 'Escape') { close(); }
+      });
+      document.addEventListener('gh:close-topbar-profile', close);
+      document.addEventListener('click', function (e) {
+        if (!wrap.contains(e.target)) close();
+      });
 
-  })();
+    })();
 </script>
 </body>
 </html>

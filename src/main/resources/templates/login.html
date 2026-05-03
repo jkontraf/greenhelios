@@ -89,6 +89,15 @@
       font-weight: 500;
     }
 
+    .login-brand-subline {
+      margin: 0;
+      margin-top: 0.35rem;
+      font-size: 0.875rem;
+      color: var(--gh-muted);
+      font-weight: 500;
+      text-align: center;
+    }
+
     .form-label {
       color: var(--gh-text);
       font-size: 0.875rem;
@@ -218,6 +227,57 @@
       margin-top: -0.5rem;
     }
 
+    .login-forgot-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.35rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .auth-text-link {
+      color: var(--gh-primary-dark);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    .auth-text-link:hover {
+      color: var(--gh-primary-dark);
+      text-decoration: underline;
+      filter: brightness(0.92);
+    }
+
+    a.btn-login-primary,
+    a.btn-login-demo {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      box-sizing: border-box;
+      line-height: normal;
+    }
+
+    a.btn-login-demo {
+      cursor: pointer;
+    }
+
+    .forgot-demo-callout {
+      background: rgba(0, 200, 150, 0.09);
+      border: 1px solid rgba(0, 200, 150, 0.28);
+      border-radius: var(--gh-radius-input);
+      padding: 1rem 1.1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.915rem;
+      line-height: 1.55;
+      color: var(--gh-text);
+    }
+
+    .auth-action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
     /* —— Auth pages dark theme —— */
     :root[data-theme="dark"] body.login-page,
     [data-theme="dark"] body.login-page {
@@ -332,6 +392,24 @@
     [data-theme="dark"] .login-page-footer {
       color: #64748b;
     }
+
+    :root[data-theme="dark"] .auth-text-link,
+    [data-theme="dark"] .auth-text-link {
+      color: #5eead4;
+    }
+
+    :root[data-theme="dark"] .auth-text-link:hover,
+    [data-theme="dark"] .auth-text-link:hover {
+      color: #99f6e4;
+      filter: none;
+    }
+
+    :root[data-theme="dark"] .forgot-demo-callout,
+    [data-theme="dark"] .forgot-demo-callout {
+      background: rgba(45, 212, 191, 0.09);
+      border-color: rgba(45, 212, 191, 0.32);
+      color: var(--gh-text);
+    }
   </style>
 </head>
 <body class="login-page">
@@ -401,6 +479,9 @@
           >
             <i class="bi bi-eye-slash" aria-hidden="true"></i>
           </button>
+        </div>
+        <div class="login-forgot-row">
+          <a th:href="@{/forgot-password}" class="auth-text-link" th:text="#{login.forgot}">Forgot password?</a>
         </div>
       </div>
 

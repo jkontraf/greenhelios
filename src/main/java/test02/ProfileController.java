@@ -19,6 +19,7 @@ import test02.repository.UserRepository;
 import test02.service.CurrentUserService;
 import test02.service.NotificationService;
 import test02.service.ProfilePhotoService;
+import test02.service.ProfilePhotoUploadErrors;
 
 import java.io.IOException;
 import java.security.Principal;
@@ -53,6 +54,7 @@ public class ProfileController {
         }
         model.addAttribute("profileEmail", user.getEmail());
         model.addAttribute("profilePhotoUrl", profilePhotoService.findProfilePhotoUrl(user).orElse(null));
+        model.addAttribute("profilePhotoMaxSidePx", ProfilePhotoService.MAX_SIDE_PX);
 
         return "profile";
     }
@@ -72,6 +74,10 @@ public class ProfileController {
             redirectAttributes.addFlashAttribute(
                     "profileErrorMessage",
                     resolvePhotoUploadError(ex, locale));
+        } catch (RuntimeException ignored) {
+            redirectAttributes.addFlashAttribute(
+                    "profileErrorMessage",
+                    messageSource.getMessage("profile.photo.error.generic", null, locale));
         }
 
         return "redirect:/profile";
@@ -88,6 +94,7 @@ public class ProfileController {
         if (bindingResult.hasErrors()) {
             model.addAttribute("profileEmail", user.getEmail());
             model.addAttribute("profilePhotoUrl", profilePhotoService.findProfilePhotoUrl(user).orElse(null));
+            model.addAttribute("profilePhotoMaxSidePx", ProfilePhotoService.MAX_SIDE_PX);
 
             return "profile";
         }
@@ -115,13 +122,19 @@ public class ProfileController {
     }
 
     private String resolvePhotoUploadError(Throwable ex, Locale locale) {
-        if (ex instanceof IllegalArgumentException) {
-            String message = ((IllegalArgumentException) ex).getMessage();
-            if ("Please choose an image to upload".equals(message)) {
+        if (ex instanceof IllegalArgumentException iae) {
+            String message = iae.getMessage();
+            if (ProfilePhotoUploadErrors.NO_FILE.equals(message)) {
                 return messageSource.getMessage("profile.photo.error.noFile", null, locale);
             }
-            if ("Only JPG, PNG, or WEBP images are supported".equals(message)) {
+            if (ProfilePhotoUploadErrors.BAD_TYPE.equals(message)) {
                 return messageSource.getMessage("profile.photo.error.type", null, locale);
+            }
+            if (ProfilePhotoUploadErrors.DIMENSIONS_TOO_LARGE.equals(message)) {
+                return messageSource.getMessage("profile.photo.error.dimensionsTooLarge", null, locale);
+            }
+            if (ProfilePhotoUploadErrors.UNREADABLE_IMAGE.equals(message)) {
+                return messageSource.getMessage("profile.photo.error.unreadable", null, locale);
             }
         }
         if (ex instanceof IOException) {

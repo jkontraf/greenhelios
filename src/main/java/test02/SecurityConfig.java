@@ -37,6 +37,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                         "/login",
                                         "/register",
+                                        "/forgot-password",
                                         "/error",
                                         "/css/**",
                                         "/js/**",
