@@ -27,6 +27,9 @@ public class Income {
     @Column(nullable = false)
     private LocalDate date;
 
+    @Column(nullable = false, length = 100)
+    private String category = "Other";
+
     private String description;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
@@ -36,8 +39,13 @@ public class Income {
     public Income() {}
 
     public Income(BigDecimal amount, LocalDate date, String description, Property property) {
+        this(amount, date, "Other", description, property);
+    }
+
+    public Income(BigDecimal amount, LocalDate date, String category, String description, Property property) {
         this.amount = amount;
         this.date = date;
+        this.category = category == null || category.isBlank() ? "Other" : category;
         this.description = description;
         this.property = property;
     }
@@ -64,6 +72,14 @@ public class Income {
 
     public void setDate(LocalDate date) {
         this.date = date;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category == null || category.isBlank() ? "Other" : category;
     }
 
     public String getDescription() {

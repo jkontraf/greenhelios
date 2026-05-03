@@ -109,13 +109,30 @@ class ReportServiceTest {
         when(propertyRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(property));
 
         ReportService.TransactionCreationResult result = reportService.createTransaction(
-                new ReportService.TransactionForm("income", 10L, "", LocalDate.now(), BigDecimal.TEN, "Booking"),
+                new ReportService.TransactionForm("income", 10L, "Booking", LocalDate.now(), BigDecimal.TEN, "note"),
                 1L
         );
 
         assertThat(result.success()).isTrue();
         assertThat(result.message()).isEqualTo("Income transaction saved");
-        verify(incomeRepository).save(any(Income.class));
+        ArgumentCaptor<Income> incomeCaptor = ArgumentCaptor.forClass(Income.class);
+        verify(incomeRepository).save(incomeCaptor.capture());
+        assertThat(incomeCaptor.getValue().getCategory()).isEqualTo("Booking");
+    }
+
+    @Test
+    void createTransaction_mapsUnknownIncomeCategoryToOther() {
+        Property property = property(10L, "Villa", "Occupied");
+        when(propertyRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(property));
+        ArgumentCaptor<Income> captor = ArgumentCaptor.forClass(Income.class);
+
+        reportService.createTransaction(
+                new ReportService.TransactionForm("INCOME", 10L, "Cash", LocalDate.now(), BigDecimal.TEN, ""),
+                1L
+        );
+
+        verify(incomeRepository).save(captor.capture());
+        assertThat(captor.getValue().getCategory()).isEqualTo("Other");
     }
 
     @Test
@@ -145,6 +162,47 @@ class ReportServiceTest {
     }
 
     @Test
+    void buildSnapshot_addsOccupiedBookingIncomeForDateOverlap() {
+        LocalDate reportDay = LocalDate.of(2026, 5, 10);
+        Property occupied = occupiedProperty(10L, "Villa", new BigDecimal("70.00"),
+                LocalDate.of(2026, 5, 8), LocalDate.of(2026, 5, 15));
+        when(propertyRepository.findByUserId(1L)).thenReturn(List.of(occupied));
+        when(incomeRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(eq(1L), any(), any()))
+                .thenReturn(List.of(new Income(new BigDecimal("50.00"), reportDay, "Other", "", occupied)));
+        when(expenseRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(eq(1L), any(), any()))
+                .thenReturn(List.of());
+
+        ReportService.ReportSnapshot snapshot = reportService.buildDateRangeSnapshot(
+                LocalDate.of(2026, 5, 1),
+                LocalDate.of(2026, 5, 31),
+                1L
+        );
+
+        assertThat(snapshot.totalRevenue()).isEqualByComparingTo("540.00");
+    }
+
+    @Test
+    void buildSnapshot_propertyFilterLimitsBookingToSelectedListing() {
+        LocalDate from = LocalDate.of(2026, 5, 1);
+        LocalDate to = LocalDate.of(2026, 5, 31);
+        Property a = occupiedProperty(1L, "A", new BigDecimal("10.00"),
+                LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 3));
+        Property b = occupiedProperty(2L, "B", new BigDecimal("100.00"),
+                LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 4));
+        when(propertyRepository.findByUserId(1L)).thenReturn(List.of(a, b));
+        when(incomeRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(1L, from, to)).thenReturn(List.of());
+        when(expenseRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(1L, from, to)).thenReturn(List.of());
+
+        ReportService.ReportSnapshot filtered = reportService.buildDateRangeSnapshot(from, to, 1L, 1L);
+
+        assertThat(filtered.totalRevenue()).isEqualByComparingTo("20.00");
+
+        ReportService.ReportSnapshot all = reportService.buildDateRangeSnapshot(from, to, 1L, null);
+
+        assertThat(all.totalRevenue()).isEqualByComparingTo("320.00");
+    }
+
+    @Test
     void buildDailyFinancial_producesEntryPerDay() {
         LocalDate from = LocalDate.of(2026, 4, 1);
         LocalDate to = LocalDate.of(2026, 4, 3);
@@ -155,6 +213,14 @@ class ReportServiceTest {
         ReportService.ReportSnapshot snapshot = reportService.buildDateRangeSnapshot(from, to, 1L);
 
         assertThat(snapshot.dailyFinancial()).hasSize(3);
+    }
+
+    private Property occupiedProperty(Long id, String title, BigDecimal dailyRate, LocalDate dateFrom, LocalDate dateTo) {
+        Property p = property(id, title, "Occupied");
+        p.setRevenue(dailyRate);
+        p.setDateFrom(dateFrom);
+        p.setDateTo(dateTo);
+        return p;
     }
 
     private Property property(Long id, String title, String status) {
