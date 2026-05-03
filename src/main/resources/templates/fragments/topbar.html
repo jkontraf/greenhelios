@@ -14,7 +14,7 @@
 
   <div class="topbar__left">
     <div class="topbar__title" th:text="${pageTitle}">Dashboard</div>
-    <div class="topbar__subtitle"
+    <div class="topbar__subtitle hidden sm:block"
          th:if="${pageSubtitle != null and !pageSubtitle.isEmpty()}"
          th:text="${pageSubtitle}">
     </div>

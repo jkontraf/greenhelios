@@ -14,6 +14,7 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+  <th:block th:replace="~{fragments/tailwind-responsive :: utilities}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -27,7 +28,7 @@
 
       <section class="notifications-intro">
         <h1 class="page-head__title" th:text="#{notifications.h1}">Notifications</h1>
-        <p class="page-head__subtitle" th:text="#{notifications.intro.sub}">
+        <p class="page-head__subtitle hidden sm:block" th:text="#{notifications.intro.sub}">
         </p>
       </section>
 
@@ -38,7 +39,7 @@
           <div class="notification-item__icon notification-item__icon--blue"><svg class="lc"><use href="#i-bell"/></svg></div>
           <div class="notification-item__content">
             <h3 class="notification-item__title" th:text="#{notifications.noneTitle}">No Notifications Yet</h3>
-            <p class="notification-item__desc" th:text="#{notifications.noneDesc}">
+            <p class="notification-item__desc hidden md:block" th:text="#{notifications.noneDesc}">
             </p>
           </div>
         </article>
@@ -50,7 +51,7 @@
           </div>
           <div class="notification-item__content">
             <h3 class="notification-item__title" th:text="${item.title}">Notification title</h3>
-            <p class="notification-item__desc" th:text="${item.description}">
+            <p class="notification-item__desc hidden md:block" th:text="${item.description}">
               Notification description
             </p>
           </div>
@@ -60,7 +61,7 @@
       <hr class="page-divider" />
 
       <section class="notifications-pagination">
-        <div class="notifications-pagination__info"
+        <div class="notifications-pagination__info hidden sm:block"
              th:text="${notificationsCountLabel}">
           0 notifications
         </div>

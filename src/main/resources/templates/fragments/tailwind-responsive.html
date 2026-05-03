@@ -1,0 +1,16 @@
+<!--
+  Enables Tailwind utility classes alongside Bootstrap/GH dashboard.css without Preflight reset.
+  Include once per page layout in <head> after stylesheet links:
+
+  <th:block th:replace="~{fragments/tailwind-responsive :: utilities}"/>
+-->
+<th:block th:fragment="utilities">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      corePlugins: {
+        preflight: false
+      }
+    };
+  </script>
+</th:block>

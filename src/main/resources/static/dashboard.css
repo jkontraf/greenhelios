@@ -233,7 +233,6 @@ body {
 .settings-page,
 .help-center-page,
 .properties-page-v2,
-.dashboard-overview-page,
 .reports-page {
     width: 100%;
     max-width: 1080px;
@@ -242,6 +241,19 @@ body {
     display: flex;
     flex-direction: column;
     flex: 1;
+}
+
+/* Dashboard: full-width canvas; inset + vertical rhythm from blocks below. */
+.dashboard-overview-page {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .page-head {
@@ -365,10 +377,12 @@ body {
 /* ── Stat + panel cards ───────────────────────────────── */
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     align-items: stretch;
     margin-bottom: 20px;
+    width: 100%;
+    min-width: 0;
 }
 
 .stat-card,
@@ -496,9 +510,10 @@ body {
 /* ── Charts ───────────────────────────────────────────── */
 .charts-grid {
     display: grid;
-    grid-template-columns: 1fr 1.4fr;
     gap: 20px;
     margin-bottom: 20px;
+    width: 100%;
+    min-width: 0;
 }
 
 .panel-card {
@@ -1109,6 +1124,12 @@ canvas {
     font-size: 0.82rem;
 }
 
+@media (max-width: 639.98px) {
+    .reports-pagination {
+        padding-top: 0;
+    }
+}
+
 .reports-pagination__controls {
     display: flex;
     align-items: center;
@@ -1463,6 +1484,12 @@ canvas {
 .notifications-pagination__info {
     color: #8b96aa;
     font-size: 0.78rem;
+}
+
+@media (max-width: 639.98px) {
+    .notifications-pagination {
+        margin-top: 0;
+    }
 }
 
 /* ── Settings ─────────────────────────────────────────── */
@@ -6272,13 +6299,11 @@ body,
 .settings-page,
 .help-center-page,
 .properties-page-v2,
-.dashboard-overview-page,
 .reports-page {
     max-width: 630px;
     padding: 42px 0 0;
 }
 
-.dashboard-overview-page,
 .reports-page,
 .properties-page-v2 {
     max-width: 600px;
@@ -7094,13 +7119,21 @@ body.modal-open .topbar-profile__menu {
     --ui-card-radius-harmonized: 12px;
 }
 
-.dashboard-overview-page,
 .reports-page,
 .properties-page-v2 {
     width: 100%;
     max-width: var(--ui-page-max);
     margin: 0 auto;
     padding: var(--ui-page-pad-top) var(--ui-page-pad-x) 32px;
+}
+
+.dashboard-overview-page {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: var(--ui-page-pad-top) 0 32px;
+    box-sizing: border-box;
+    min-width: 0;
 }
 
 .profile-page,
@@ -7169,16 +7202,11 @@ body.modal-open .topbar-profile__menu {
     padding: var(--ui-card-padding);
 }
 
-.stats-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-    align-items: stretch;
-}
-
 .properties-kpis-v2 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
     align-items: stretch;
+    min-width: 0;
 }
 
 .reports-kpi-grid {
@@ -7209,13 +7237,20 @@ body.modal-open .topbar-profile__menu {
 .charts-grid,
 .reports-charts-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
     gap: 18px;
     align-items: stretch;
+    width: 100%;
+    min-width: 0;
 }
 
 .reports-charts-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+    .reports-charts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .panel-card {
@@ -7448,6 +7483,11 @@ body {
 .app-main > main {
     max-width: min(var(--ui-page-max), 100%);
     box-sizing: border-box;
+}
+
+.app-main > main.dashboard-overview-page {
+    max-width: none;
+    width: 100%;
 }
 
 .page-footer-lite {
@@ -7706,23 +7746,24 @@ body {
     }
 }
 
-/* Stat / KPI grids: 1 col mobile, 2 tablet, 4 xl — mirrors grid-cols-1 md:2 xl:4 */
+/* Stat cards (dashboard): 1 col mobile, 2 tablet, 3 xl — mirrors grid-cols-1 md:2 xl:3 gap-6 */
 .stats-grid {
+    width: 100%;
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: 1rem;
 }
 
 @media (min-width: 768px) {
     .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px;
+        gap: 1.25rem;
     }
 }
 
 @media (min-width: 1280px) {
     .stats-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 20px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.5rem;
     }
 }
 
@@ -7766,7 +7807,9 @@ body {
 }
 
 .charts-grid {
+    width: 100%;
     grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
 }
 
 @media (min-width: 768px) {
