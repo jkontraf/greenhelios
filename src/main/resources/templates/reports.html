@@ -529,9 +529,34 @@
     const palette = ['#00C896', '#F59E0B', '#22D3EE', '#8B5CF6', '#10B981', '#EF4444'];
     const chartNoData = /*[[#{dashboard.chart.noData}]]*/ 'No data';
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const gridColor = isDark ? 'rgba(255,255,255,.06)' : '#EEF1F6';
-    const tickColor = '#94a3b8';
-    const doughnutEmptyBg = isDark ? 'rgba(255,255,255,0.1)' : '#E5E9F0';
+
+    function ghReadCssVar(el, name, fb) {
+      try {
+        var v = getComputedStyle(el || document.documentElement).getPropertyValue(name).trim();
+        return v || fb;
+      } catch (e) {
+        return fb;
+      }
+    }
+
+    var rootEl = document.documentElement;
+    var tickColor = ghReadCssVar(rootEl, isDark ? '--gh-ink-soft' : '--muted-foreground', isDark ? '#cbd5e1' : '#64748b');
+    var gridColor = isDark ? 'rgba(148, 163, 184, 0.18)' : '#EEF1F6';
+    var doughnutEmptyBg = isDark ? 'rgba(255,255,255,0.1)' : '#E5E9F0';
+    var ttBg = ghReadCssVar(rootEl, '--card', '#ffffff');
+    var ttFg = ghReadCssVar(rootEl, '--foreground', '#111827');
+    var ttBody = ghReadCssVar(rootEl, isDark ? '--gh-ink-soft' : '--muted-foreground', isDark ? '#cbd5e1' : '#64748b');
+    var ttBorder = ghReadCssVar(rootEl, '--border-border', isDark ? '#2a2e2e' : '#e5e7eb');
+
+    var reportsTooltip = {
+      backgroundColor: ttBg,
+      titleColor: ttFg,
+      bodyColor: ttBody,
+      borderColor: ttBorder,
+      borderWidth: 1,
+      padding: 10,
+      displayColors: true
+    };
 
     const deleteModal = document.getElementById('deleteExpenseConfirmModal');
     const deleteForm = document.getElementById('deleteExpenseForm');
@@ -758,10 +783,17 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: {
+            legend: { display: false },
+            tooltip: reportsTooltip
+          },
           scales: {
-            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
-            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } }
+            x: { grid: { display: false, drawBorder: false }, ticks: { color: tickColor, font: { size: 11 } } },
+            y: {
+              grid: { color: gridColor, drawBorder: false },
+              ticks: { color: tickColor, font: { size: 11 } },
+              border: { display: false }
+            }
           }
         }
       });

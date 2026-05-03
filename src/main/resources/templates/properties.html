@@ -132,7 +132,7 @@
           <div class="properties-mini-card__label" th:text="#{properties.kpi.maintenance}">Maintenance</div>
           <div class="properties-mini-card__value"
                th:text="${maintenanceCount}">3</div>
-          <div class="properties-mini-card__meta properties-mini-card__meta--orange"
+          <div class="properties-mini-card__meta properties-mini-card__meta--orange hidden md:inline-flex md:items-center md:gap-1.5"
                th:if="${maintenanceCount > 0}">
             <svg class="lc"><use href="#i-alert"/></svg>
             <span th:text="#{properties.kpi.maintenanceNeeded}">Action required</span>

@@ -342,9 +342,32 @@
     const chartNoData = /*[[#{dashboard.chart.noData}]]*/ 'No data';
     const expensePalette = ['#00C896', '#f59e0b', '#22cfe0', '#8b5cf6', '#10b981', '#ef4444'];
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const gridColor = isDark ? 'rgba(255,255,255,.06)' : '#e8edf5';
-    const tickColor = '#94a3b8';
-    const doughnutEmptyBg = isDark ? 'rgba(255,255,255,0.1)' : '#e5e7eb';
+
+    function ghReadCssVar(name, fb) {
+      try {
+        var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return v || fb;
+      } catch (e) {
+        return fb;
+      }
+    }
+
+    var gridColor = isDark ? 'rgba(148, 163, 184, 0.18)' : '#e8edf5';
+    var tickColor = ghReadCssVar(isDark ? '--gh-ink-soft' : '--muted-foreground', isDark ? '#cbd5e1' : '#64748b');
+    var doughnutEmptyBg = isDark ? 'rgba(255,255,255,0.1)' : '#e5e7eb';
+    var ttBg = ghReadCssVar('--card', '#ffffff');
+    var ttFg = ghReadCssVar('--foreground', '#111827');
+    var ttBody = ghReadCssVar(isDark ? '--gh-ink-soft' : '--muted-foreground', isDark ? '#cbd5e1' : '#64748b');
+    var ttBorder = ghReadCssVar('--border-border', '#e5e7eb');
+    var dashTooltip = {
+      backgroundColor: ttBg,
+      titleColor: ttFg,
+      bodyColor: ttBody,
+      borderColor: ttBorder,
+      borderWidth: 1,
+      padding: 10,
+      displayColors: true
+    };
 
     if (expenseCanvas && typeof Chart !== 'undefined') {
       new Chart(expenseCanvas, {
@@ -363,7 +386,7 @@
           responsive: true,
           maintainAspectRatio: false,
           cutout: '68%',
-          plugins: { legend: { display: false } }
+          plugins: { legend: { display: false }, tooltip: dashTooltip }
         }
       });
     }
@@ -384,15 +407,16 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: { legend: { display: false }, tooltip: dashTooltip },
           scales: {
             x: {
-              grid: { display: false },
+              grid: { display: false, drawBorder: false },
               ticks: { color: tickColor, font: { size: 11 } }
             },
             y: {
-              grid: { color: gridColor },
-              ticks: { color: tickColor, font: { size: 11 } }
+              grid: { color: gridColor, drawBorder: false },
+              ticks: { color: tickColor, font: { size: 11 } },
+              border: { display: false }
             }
           }
         }
