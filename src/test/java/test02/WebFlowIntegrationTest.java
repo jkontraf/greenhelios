@@ -206,7 +206,7 @@ class WebFlowIntegrationTest {
 
     @Test
     @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
-    void deleteReportExpenseJson_removesExpenseForOwner() throws Exception {
+    void deleteReportExpense_removesExpenseForOwner() throws Exception {
         User user = userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
         Property property = new Property(
                 null, "Delete Expense Apt", "Athens", "Residential",
@@ -216,31 +216,27 @@ class WebFlowIntegrationTest {
         Expense expense = expenseRepository.save(
                 new Expense("Cleaning", new BigDecimal("40.50"), LocalDate.of(2026, 5, 1), "supply", property));
 
-        mockMvc.perform(post("/reports/expenses/delete")
+        mockMvc.perform(post("/reports/transactions/{id}/delete", expense.getId())
                         .with(csrf())
-                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("expenseId", expense.getId().toString())
-                        .param("range", "last30")
-                        .param("propertyId", property.getId().toString()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(true))
-                .andExpect(jsonPath("$.totalExpensesFormatted").exists());
+                        .param("returnRange", "last30"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/reports?range=last30"))
+                .andExpect(flash().attributeExists("reportsTransactionSuccess"));
 
         assertThat(expenseRepository.findAll()).isEmpty();
     }
 
     @Test
     @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
-    void deleteReportExpenseJson_unknownExpenseReturnsBadRequest() throws Exception {
+    void deleteReportExpense_unknownExpenseRedirectsWithFlashError() throws Exception {
         userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
 
-        mockMvc.perform(post("/reports/expenses/delete")
+        mockMvc.perform(post("/reports/transactions/{id}/delete", 999999999L)
                         .with(csrf())
-                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("expenseId", "999999999")
-                        .param("range", "last30"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.ok").value(false));
+                        .param("returnRange", "last30"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/reports?range=last30"))
+                .andExpect(flash().attributeExists("reportsTransactionError"));
     }
 
     @Test

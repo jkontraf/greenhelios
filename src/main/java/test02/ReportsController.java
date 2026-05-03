@@ -4,36 +4,29 @@ import jakarta.validation.Valid;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 import test02.dto.MonthOption;
 import test02.dto.NotificationType;
-import test02.dto.ReportsExpenseDeleteResponse;
-import test02.dto.ReportsExpenseDeleteResponse.ExpenseLegendRow;
 import test02.model.User;
 import test02.service.CurrentUserService;
 import test02.service.NotificationService;
 import test02.service.ReportService;
 
 import java.security.Principal;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
 
@@ -47,18 +40,15 @@ public class ReportsController {
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final MessageSource messageSource;
-    private final MoneyFormatting moneyFormatting;
 
     public ReportsController(ReportService reportService,
                              CurrentUserService currentUserService,
                              NotificationService notificationService,
-                             MessageSource messageSource,
-                             MoneyFormatting moneyFormatting) {
+                             MessageSource messageSource) {
         this.reportService = reportService;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
         this.messageSource = messageSource;
-        this.moneyFormatting = moneyFormatting;
     }
 
     @GetMapping("/reports")
@@ -309,92 +299,47 @@ public class ReportsController {
         return redirect;
     }
 
-    @PostMapping(value = "/reports/expenses/delete", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public ResponseEntity<ReportsExpenseDeleteResponse> deleteExpense(
-            @RequestParam Long expenseId,
-            @RequestParam(defaultValue = "last30") String range,
-            @RequestParam(required = false) Integer month,
-            @RequestParam(required = false) Long propertyId,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(required = false) String txQuery,
-            @RequestParam(required = false) String txCategory,
-            @RequestParam(required = false) String txProperty,
+    /**
+     * Deletes one persisted manual {@link test02.model.Expense} by primary key; {@code expenseId} is not an abstract
+     * "transaction" aggregate — booking income stays on occupancy calculations and Income rows only.
+     */
+    @PostMapping("/reports/transactions/{expenseId}/delete")
+    public String deleteReportExpense(
+            @PathVariable Long expenseId,
+            @RequestParam(required = false) String returnRange,
+            @RequestParam(required = false) Integer returnMonth,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate returnFromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate returnToDate,
+            @RequestParam(required = false) Long returnPropertyId,
+            @RequestParam(required = false) String returnTxQuery,
+            @RequestParam(required = false) String returnTxCategory,
+            @RequestParam(required = false) String returnTxProperty,
+            RedirectAttributes redirectAttributes,
             Principal principal) {
         Locale locale = LocaleContextHolder.getLocale();
         User user = currentUserService.resolveAuthenticatedUser(principal);
+        String redirect = buildReportsRedirectUrl(
+                returnRange,
+                returnMonth,
+                returnFromDate,
+                returnToDate,
+                returnPropertyId,
+                returnTxQuery,
+                returnTxCategory,
+                returnTxProperty
+        );
         if (!reportService.deleteManualExpenseOwnedBy(expenseId, user.getId())) {
-            return ResponseEntity.badRequest().body(
-                    ReportsExpenseDeleteResponse.failure(
-                            messageSource.getMessage("reports.delete.error", null, locale)
-                    ));
+            redirectAttributes.addFlashAttribute(
+                    "reportsTransactionError",
+                    messageSource.getMessage("reports.delete.error", null, locale)
+            );
+            return redirect;
         }
-
-        ReportService.ReportSnapshot snap = buildSnapshotForRange(
-                resolveRange(range),
-                resolveSelectedMonth(month),
-                fromDate,
-                toDate,
-                user.getId(),
-                propertyId
+        redirectAttributes.addFlashAttribute(
+                "reportsTransactionSuccess",
+                messageSource.getMessage("reports.delete.success", null, locale)
         );
-
-        ReportsExpenseDeleteResponse body = buildExpenseDeleteRefreshPayload(snap, txQuery, txCategory, txProperty, locale);
-        return ResponseEntity.ok(body);
-    }
-
-    private ReportsExpenseDeleteResponse buildExpenseDeleteRefreshPayload(
-            ReportService.ReportSnapshot snap,
-            String txQueryRaw,
-            String txCategoryRaw,
-            String txPropertyRaw,
-            Locale locale) {
-        List<ReportService.TransactionRow> rows = filterReportExpenses(
-                snap.reportExpenseTransactions(),
-                defaultValue(txQueryRaw),
-                defaultValue(txCategoryRaw),
-                defaultValue(txPropertyRaw));
-        String paginationText = rows.isEmpty()
-                ? messageSource.getMessage("reports.pagination.expenses.none", null, locale)
-                : messageSource.getMessage("reports.pagination.expenses.text", new Object[]{rows.size()}, locale);
-
-        Map<String, BigDecimal> bd = snap.expenseBreakdown();
-        List<ExpenseLegendRow> legend = new ArrayList<>();
-        boolean empty = bd == null || bd.isEmpty();
-        if (!empty) {
-            bd.forEach((key, amt) ->
-                    legend.add(new ExpenseLegendRow(localizedExpenseCategory(key, locale), moneyFormatting.formatEur(amt))));
-        }
-
-        ReportService.ExpenseChartData ec = snap.expenseChartData();
-        ReportService.DailyChartData dc = snap.dailyChartData();
-        List<String> expenseLabels = ec != null ? ec.labels() : List.of();
-        List<BigDecimal> expenseValues = ec != null ? ec.values() : List.of();
-        List<String> dailyLabels = dc != null ? dc.labels() : List.of();
-        List<BigDecimal> dailyVals = dc != null ? dc.values() : List.of();
-
-        return new ReportsExpenseDeleteResponse(
-                true,
-                messageSource.getMessage("reports.delete.success", null, locale),
-                moneyFormatting.formatEur(snap.totalRevenue()),
-                moneyFormatting.formatEur(snap.totalExpenses()),
-                snap.occupancyRate() != null ? snap.occupancyRate() + "%" : "0.0%",
-                paginationText,
-                expenseLabels,
-                expenseValues,
-                dailyLabels,
-                dailyVals,
-                legend,
-                empty
-        );
-    }
-
-    private String localizedExpenseCategory(String canonicalKey, Locale locale) {
-        return messageSource.getMessage(
-                "reports.modal." + canonicalKey.toLowerCase(Locale.ROOT),
-                null,
-                locale);
+        return redirect;
     }
 
     private ReportService.TransactionForm defaultTransactionForm() {
