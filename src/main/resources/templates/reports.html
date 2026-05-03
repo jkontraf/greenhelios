@@ -397,6 +397,10 @@
                   required
                   th:data-server-value="${transactionForm != null ? transactionForm.category() : ''}">
           </select>
+          <p class="text-muted small mb-0 mt-2" id="incomeBookingIncomeHint"
+             th:hidden="${transactionForm != null and transactionForm.type() != null and #strings.equalsIgnoreCase(transactionForm.type(), 'EXPENSE')}"
+             th:text="#{reports.modal.bookingIncomeHint}">
+          </p>
         </div>
 
         <div class="property-modal__field">
@@ -514,9 +518,9 @@
     }
 
     const categorySelect = document.getElementById('transactionCategory');
+    const bookingIncomeHint = document.getElementById('incomeBookingIncomeHint');
     const txCatLabels = {
       catSelect: /*[[#{reports.modal.catSelect}]]*/ 'Select',
-      booking: /*[[#{reports.modal.booking}]]*/ 'Booking',
       cleaning: /*[[#{reports.modal.cleaning}]]*/ 'Cleaning',
       maintenance: /*[[#{reports.modal.maintenance}]]*/ 'Maintenance',
       electricity: /*[[#{reports.modal.electricity}]]*/ 'Electricity',
@@ -526,12 +530,11 @@
 
     function categoryDefsFor(type) {
       const defs = [];
-      defs.push(['', txCatLabels.catSelect]);
       if (type === 'INCOME') {
-        defs.push(['Booking', txCatLabels.booking]);
         defs.push(['Other', txCatLabels.other]);
         return defs;
       }
+      defs.push(['', txCatLabels.catSelect]);
       defs.push(['Cleaning', txCatLabels.cleaning]);
       defs.push(['Maintenance', txCatLabels.maintenance]);
       defs.push(['Electricity', txCatLabels.electricity]);
@@ -553,14 +556,12 @@
       });
       var serverFallback = categorySelect.getAttribute('data-server-value');
       var pick = prev;
-      if (!defs.some(function (d) { return d[0] === pick; })) pick = defs[1] ? defs[1][0] : '';
-      if ((!pick || pick === '') && serverFallback !== null && defs.some(function (d) { return d[0] === serverFallback; })) {
+      if (!defs.some(function (d) { return d[0] === pick; })) pick = defs[0] ? defs[0][0] : '';
+      if ((!pick || pick === '') && serverFallback !== null && serverFallback !== '' && defs.some(function (d) { return d[0] === serverFallback; })) {
         pick = serverFallback;
       }
-      categorySelect.value = pick || '';
-      if ((!categorySelect.value || categorySelect.value === '') && defs[1]) {
-        categorySelect.value = defs[1][0];
-      }
+      categorySelect.value = pick || (defs[0] ? defs[0][0] : '');
+      if ((!categorySelect.value || categorySelect.value === '') && defs.length) categorySelect.value = defs[0][0];
     }
 
     function setType(type) {
@@ -571,11 +572,18 @@
         expenseTypeBtn.classList.toggle('is-active', type === 'EXPENSE');
       }
       syncCategoryDropdown(type);
+      if (bookingIncomeHint) bookingIncomeHint.hidden = type !== 'INCOME';
     }
     if (incomeTypeBtn) incomeTypeBtn.addEventListener('click', function () { setType('INCOME'); });
     if (expenseTypeBtn) expenseTypeBtn.addEventListener('click', function () { setType('EXPENSE'); });
-    if (typeInput && !typeInput.value) setType('INCOME');
-    else if (categorySelect && typeInput) syncCategoryDropdown(typeInput.value);
+    if (!typeInput) {
+      /* noop */
+    } else if (!typeInput.value) {
+      setType('INCOME');
+    } else {
+      var t = String(typeInput.value).toUpperCase();
+      setType(t === 'EXPENSE' ? 'EXPENSE' : 'INCOME');
+    }
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && modal && !modal.hidden) closeModal();

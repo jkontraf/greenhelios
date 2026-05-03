@@ -117,7 +117,23 @@ class ReportServiceTest {
         assertThat(result.message()).isEqualTo("Income transaction saved");
         ArgumentCaptor<Income> incomeCaptor = ArgumentCaptor.forClass(Income.class);
         verify(incomeRepository).save(incomeCaptor.capture());
-        assertThat(incomeCaptor.getValue().getCategory()).isEqualTo("Booking");
+        assertThat(incomeCaptor.getValue().getCategory()).isEqualTo("Other");
+    }
+
+    @Test
+    void buildSnapshot_excludesBookingCategoryIncomeFromManualTotal() {
+        Property property = property(10L, "Villa", "Occupied");
+        when(propertyRepository.findByUserId(1L)).thenReturn(List.of(property));
+        when(incomeRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(eq(1L), any(), any()))
+                .thenReturn(List.of(
+                        new Income(new BigDecimal("999.99"), LocalDate.now(), "Booking", "legacy row", property)
+                ));
+        when(expenseRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(eq(1L), any(), any()))
+                .thenReturn(List.of());
+
+        ReportService.ReportSnapshot snapshot = reportService.buildSnapshot(30, 1L);
+
+        assertThat(snapshot.totalRevenue()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
     @Test

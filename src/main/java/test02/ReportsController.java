@@ -219,7 +219,7 @@ public class ReportsController {
         return new ReportService.TransactionForm(
                 "INCOME",
                 null,
-                "",
+                "Other",
                 null,
                 null,
                 ""
