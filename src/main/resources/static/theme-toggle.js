@@ -29,34 +29,61 @@
     syncUi();
   }
 
-  /** Update bar chart grids/ticks that were created before the theme flipped (Chart.js v3+). */
-  function patchBarChartColors(canvasId, lightGrid) {
+  /** @returns Resolved CSS color string or fallback. */
+  function readCssColor(name, fallback) {
+    try {
+      var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  /** Keeps Chart.js scales + tooltip in sync with GH theme tokens (light/dark). */
+  function patchGhChart(canvasId, lightGrid) {
     if (typeof window.Chart === 'undefined') return;
     var el = document.getElementById(canvasId);
     if (!el) return;
     var chart = window.Chart.getChart && window.Chart.getChart(el);
-    if (!chart || !chart.options || !chart.options.scales) return;
+    if (!chart || !chart.options) return;
 
     var darkNow = document.documentElement.getAttribute('data-theme') === 'dark';
-    var grid = darkNow ? 'rgba(255,255,255,.06)' : lightGrid;
-    var tickColor = '#94a3b8';
+    var tick = darkNow
+      ? readCssColor('--gh-ink-soft', '#cbd5e1')
+      : readCssColor('--muted-foreground', '#64748b');
+    var grid = darkNow ? 'rgba(148, 163, 184, 0.18)' : lightGrid;
+    var ttBg = readCssColor('--card', darkNow ? '#1a1d1d' : '#ffffff');
+    var ttTitle = readCssColor('--foreground', '#111827');
+    var ttBody = darkNow ? readCssColor('--gh-ink-soft', '#cbd5e1') : readCssColor('--muted-foreground', '#64748b');
+    var ttBorder = readCssColor('--border-border', '#e5e7eb');
 
-    ['x', 'y'].forEach(function (axis) {
-      var sc = chart.options.scales[axis];
-      if (!sc) return;
-      if (!sc.grid) sc.grid = {};
-      if (!sc.ticks) sc.ticks = {};
-      if (sc.grid.display !== false) {
-        sc.grid.color = grid;
-      }
-      sc.ticks.color = tickColor;
-    });
+    if (chart.options.scales) {
+      ['x', 'y'].forEach(function (axis) {
+        var sc = chart.options.scales[axis];
+        if (!sc) return;
+        if (!sc.grid) sc.grid = {};
+        if (!sc.ticks) sc.ticks = {};
+        if (sc.grid.display !== false) sc.grid.color = grid;
+        sc.ticks.color = tick;
+      });
+    }
+
+    if (!chart.options.plugins) chart.options.plugins = {};
+    var tt = chart.options.plugins.tooltip = chart.options.plugins.tooltip || {};
+    tt.backgroundColor = ttBg;
+    tt.titleColor = ttTitle;
+    tt.bodyColor = ttBody;
+    tt.borderColor = ttBorder;
+    tt.borderWidth = 1;
+
     chart.update('none');
   }
 
   function onThemeChangeCharts() {
-    patchBarChartColors('financialChart', '#e8edf5');
-    patchBarChartColors('reportsDailyChart', '#eef1f6');
+    patchGhChart('financialChart', '#e8edf5');
+    patchGhChart('reportsDailyChart', '#eef1f6');
+    patchGhChart('expenseChart', '#e8edf5');
+    patchGhChart('reportsExpenseChart', '#eef1f6');
   }
 
   function syncUi() {
