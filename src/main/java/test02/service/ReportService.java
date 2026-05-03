@@ -137,6 +137,7 @@ public class ReportService {
                 .toList();
 
         BigDecimal manualIncomeTotal = incomesInRange.stream()
+                .filter(ReportService::countsTowardManualIncome)
                 .map(Income::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal bookingIncomeTotal = sumBookingIncomeInRange(bookingScope, from, to);
@@ -198,9 +199,11 @@ public class ReportService {
         Map<LocalDate, BigDecimal> incomeByDate = new LinkedHashMap<>();
         incomeRepository
                 .findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(userId, from, to)
-                .forEach(income ->
-                        incomeByDate.merge(income.getDate(), income.getAmount(), BigDecimal::add)
-                );
+                .forEach(income -> {
+                    if (countsTowardManualIncome(income)) {
+                        incomeByDate.merge(income.getDate(), income.getAmount(), BigDecimal::add);
+                    }
+                });
 
         List<Property> userProperties = propertyRepository.findByUserId(userId);
         accumulateBookingIncomeByCalendarDay(incomeByDate, userProperties, from, to);
@@ -245,7 +248,7 @@ public class ReportService {
             Income income = new Income(
                     amount,
                     form.date(),
-                    normalizeIncomeCategory(form.category()),
+                    normalizedManualIncomeCategory(),
                     form.description(),
                     property
             );
@@ -294,6 +297,7 @@ public class ReportService {
             LocalDate currentDate = cursor;
             BigDecimal dailyManualIncome = incomes.stream()
                     .filter(i -> currentDate.equals(i.getDate()))
+                    .filter(ReportService::countsTowardManualIncome)
                     .map(Income::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal dailyBookingIncome = bookingIncomeForCalendarDay(bookingScope, currentDate);
@@ -365,11 +369,15 @@ public class ReportService {
         }
     }
 
-    private String normalizeIncomeCategory(String category) {
-        if (category == null || category.isBlank()) {
-            return "Other";
-        }
-        return "booking".equalsIgnoreCase(category.trim()) ? "Booking" : "Other";
+    /** Manual income transactions are tracked as Other; booking revenue comes from Occupied listings only. */
+    private static String normalizedManualIncomeCategory() {
+        return "Other";
+    }
+
+    /** Legacy rows may still carry category Booking; exclude them from aggregates to avoid doubling with computed booking revenue. */
+    private static boolean countsTowardManualIncome(Income income) {
+        String cat = income.getCategory();
+        return cat == null || cat.isBlank() || "Other".equalsIgnoreCase(cat.trim());
     }
 
     private String normalizeExpenseCategory(String category) {
