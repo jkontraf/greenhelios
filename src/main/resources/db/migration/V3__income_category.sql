@@ -1,0 +1,2 @@
+ALTER TABLE incomes
+    ADD COLUMN category VARCHAR(100) NOT NULL DEFAULT 'Other';

@@ -198,6 +198,7 @@ class WebFlowIntegrationTest {
                 .andExpect(redirectedUrl("/reports"));
 
         assertThat(incomeRepository.findAll()).hasSize(1);
+        assertThat(incomeRepository.findAll().getFirst().getCategory()).isEqualTo("Booking");
         assertThat(notificationRepository.findTop50ByUserIdOrderByCreatedAtDescIdDesc(user.getId()))
                 .anyMatch(notification -> "Transaction Added".equals(notification.getTitle()));
     }

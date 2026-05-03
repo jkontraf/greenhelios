@@ -392,14 +392,10 @@
 
         <div class="property-modal__field">
           <label for="transactionCategory" th:text="#{reports.modal.category}">Category</label>
-          <select id="transactionCategory" th:field="*{category}">
-            <option value="" th:text="#{reports.modal.catSelect}">Select</option>
-            <option value="Booking" th:text="#{reports.modal.booking}">Booking</option>
-            <option value="Cleaning" th:text="#{reports.modal.cleaning}">Cleaning</option>
-            <option value="Maintenance" th:text="#{reports.modal.maintenance}">Maintenance</option>
-            <option value="Electricity" th:text="#{reports.modal.electricity}">Electricity</option>
-            <option value="Water" th:text="#{reports.modal.water}">Water</option>
-            <option value="Other" th:text="#{reports.modal.other}">Other</option>
+          <select id="transactionCategory"
+                  name="category"
+                  required
+                  th:data-server-value="${transactionForm != null ? transactionForm.category() : ''}">
           </select>
         </div>
 
@@ -517,6 +513,56 @@
       });
     }
 
+    const categorySelect = document.getElementById('transactionCategory');
+    const txCatLabels = {
+      catSelect: /*[[#{reports.modal.catSelect}]]*/ 'Select',
+      booking: /*[[#{reports.modal.booking}]]*/ 'Booking',
+      cleaning: /*[[#{reports.modal.cleaning}]]*/ 'Cleaning',
+      maintenance: /*[[#{reports.modal.maintenance}]]*/ 'Maintenance',
+      electricity: /*[[#{reports.modal.electricity}]]*/ 'Electricity',
+      water: /*[[#{reports.modal.water}]]*/ 'Water',
+      other: /*[[#{reports.modal.other}]]*/ 'Other'
+    };
+
+    function categoryDefsFor(type) {
+      const defs = [];
+      defs.push(['', txCatLabels.catSelect]);
+      if (type === 'INCOME') {
+        defs.push(['Booking', txCatLabels.booking]);
+        defs.push(['Other', txCatLabels.other]);
+        return defs;
+      }
+      defs.push(['Cleaning', txCatLabels.cleaning]);
+      defs.push(['Maintenance', txCatLabels.maintenance]);
+      defs.push(['Electricity', txCatLabels.electricity]);
+      defs.push(['Water', txCatLabels.water]);
+      defs.push(['Other', txCatLabels.other]);
+      return defs;
+    }
+
+    function syncCategoryDropdown(type, preferValue) {
+      if (!categorySelect) return;
+      const prev = preferValue !== undefined && preferValue !== null ? String(preferValue) : categorySelect.value;
+      const defs = categoryDefsFor(type || 'INCOME');
+      categorySelect.innerHTML = '';
+      defs.forEach(function (pair) {
+        const opt = document.createElement('option');
+        opt.value = pair[0];
+        opt.textContent = pair[1];
+        categorySelect.appendChild(opt);
+      });
+      var serverFallback = categorySelect.getAttribute('data-server-value');
+      var pick = prev;
+      if (!defs.some(function (d) { return d[0] === pick; })) pick = defs[1] ? defs[1][0] : '';
+      if ((!pick || pick === '') && serverFallback !== null && defs.some(function (d) { return d[0] === serverFallback; })) {
+        pick = serverFallback;
+      }
+      categorySelect.value = pick || '';
+      if ((!categorySelect.value || categorySelect.value === '') && defs[1]) {
+        categorySelect.value = defs[1][0];
+      }
+    }
+
     function setType(type) {
       if (!typeInput) return;
       typeInput.value = type;
@@ -524,10 +570,12 @@
         incomeTypeBtn.classList.toggle('is-active', type === 'INCOME');
         expenseTypeBtn.classList.toggle('is-active', type === 'EXPENSE');
       }
+      syncCategoryDropdown(type);
     }
     if (incomeTypeBtn) incomeTypeBtn.addEventListener('click', function () { setType('INCOME'); });
     if (expenseTypeBtn) expenseTypeBtn.addEventListener('click', function () { setType('EXPENSE'); });
     if (typeInput && !typeInput.value) setType('INCOME');
+    else if (categorySelect && typeInput) syncCategoryDropdown(typeInput.value);
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && modal && !modal.hidden) closeModal();

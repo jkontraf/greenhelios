@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Pattern;
 import org.springframework.format.annotation.NumberFormat;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import test02.BookingPricing;
 import test02.MoneyFormatting;
 import test02.model.Expense;
 import test02.model.Income;
@@ -27,10 +28,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 public class ReportService {
+
+    private static final Set<String> EXPENSE_CATEGORIES = Set.of(
+            "Cleaning", "Maintenance", "Electricity", "Water", "Other");
+
     private final IncomeRepository incomeRepository;
     private final ExpenseRepository expenseRepository;
     private final PropertyRepository propertyRepository;
@@ -119,6 +125,8 @@ public class ReportService {
                 .toList();
         Optional<Property> selectedProperty = resolveSelectedProperty(properties, propertyId);
 
+        List<Property> bookingScope = selectedProperty.<List<Property>>map(List::of).orElse(properties);
+
         List<Income> incomesInRange = incomeRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(userId, from, to)
                 .stream()
                 .filter(income -> matchesSelectedProperty(income.getProperty(), selectedProperty))
@@ -128,9 +136,11 @@ public class ReportService {
                 .filter(expense -> matchesSelectedProperty(expense.getProperty(), selectedProperty))
                 .toList();
 
-        BigDecimal totalRevenue = incomesInRange.stream()
+        BigDecimal manualIncomeTotal = incomesInRange.stream()
                 .map(Income::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal bookingIncomeTotal = sumBookingIncomeInRange(bookingScope, from, to);
+        BigDecimal totalRevenue = manualIncomeTotal.add(bookingIncomeTotal);
         BigDecimal totalExpenses = expensesInRange.stream()
                 .map(Expense::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -151,7 +161,7 @@ public class ReportService {
         String paginationText = "Showing 1 to " + recentTransactions.size() + " of " + rows.size() + " transactions";
 
         Map<String, BigDecimal> expenseBreakdown = buildExpenseBreakdown(expensesInRange);
-        List<DailyNetAmount> dailyFinancial = buildDailyFinancial(incomesInRange, expensesInRange, from, to);
+        List<DailyNetAmount> dailyFinancial = buildDailyFinancial(incomesInRange, expensesInRange, bookingScope, from, to);
         ExpenseChartData expenseChartData = buildExpenseChartData(expenseBreakdown);
         DailyChartData dailyChartData = buildDailyChartData(dailyFinancial);
         List<PropertyOption> propertyOptions = properties.stream()
@@ -185,14 +195,15 @@ public class ReportService {
         LocalDate from = selectedMonth.atDay(1);
         LocalDate to = selectedMonth.atEndOfMonth();
 
-        Map<LocalDate, BigDecimal> incomeByDate = incomeRepository
+        Map<LocalDate, BigDecimal> incomeByDate = new LinkedHashMap<>();
+        incomeRepository
                 .findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(userId, from, to)
-                .stream()
-                .collect(Collectors.groupingBy(
-                        Income::getDate,
-                        LinkedHashMap::new,
-                        Collectors.reducing(BigDecimal.ZERO, Income::getAmount, BigDecimal::add)
-                ));
+                .forEach(income ->
+                        incomeByDate.merge(income.getDate(), income.getAmount(), BigDecimal::add)
+                );
+
+        List<Property> userProperties = propertyRepository.findByUserId(userId);
+        accumulateBookingIncomeByCalendarDay(incomeByDate, userProperties, from, to);
 
         Map<LocalDate, BigDecimal> expenseByDate = expenseRepository
                 .findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(userId, from, to)
@@ -228,17 +239,22 @@ public class ReportService {
             return TransactionCreationResult.failure("Unsupported transaction type");
         }
 
-        if ("INCOME".equals(normalizedType)) {
-            BigDecimal amount = MoneyFormatting.scaled(form.amount());
-            Income income = new Income(amount, form.date(), form.description(), property);
-            incomeRepository.save(income);
+        BigDecimal amount = MoneyFormatting.scaled(form.amount());
 
+        if ("INCOME".equals(normalizedType)) {
+            Income income = new Income(
+                    amount,
+                    form.date(),
+                    normalizeIncomeCategory(form.category()),
+                    form.description(),
+                    property
+            );
+            incomeRepository.save(income);
             return TransactionCreationResult.success("Income transaction saved");
         }
 
-        BigDecimal amount = MoneyFormatting.scaled(form.amount());
         Expense expense = new Expense(
-                categoryOrDefault(form.category()),
+                normalizeExpenseCategory(form.category()),
                 amount,
                 form.date(),
                 form.description(),
@@ -253,9 +269,9 @@ public class ReportService {
         List<Object[]> raw = expenseRepository.sumAmountByCategoryInRange(userId, from, to);
         Map<String, BigDecimal> totals = new LinkedHashMap<>();
         for (Object[] row : raw) {
-            String key = row[0] == null ? "Other" : String.valueOf(row[0]);
+            String key = normalizeExpenseCategory(row[0] == null ? null : String.valueOf(row[0]));
             BigDecimal value = row[1] == null ? BigDecimal.ZERO : (BigDecimal) row[1];
-            totals.put(key, value);
+            totals.merge(key, value, BigDecimal::add);
         }
         return totals;
     }
@@ -263,23 +279,25 @@ public class ReportService {
     private Map<String, BigDecimal> buildExpenseBreakdown(List<Expense> expenses) {
         return expenses.stream()
                 .collect(Collectors.groupingBy(
-                        expense -> categoryOrDefault(expense.getCategory()),
+                        expense -> normalizeExpenseCategory(expense.getCategory()),
                         LinkedHashMap::new,
                         Collectors.reducing(BigDecimal.ZERO, Expense::getAmount, BigDecimal::add)
                 ));
     }
 
-    private List<DailyNetAmount> buildDailyFinancial(Long userId, LocalDate from, LocalDate to) {
+    private List<DailyNetAmount> buildDailyFinancial(List<Income> incomes, List<Expense> expenses,
+                                                     List<Property> bookingScope,
+                                                     LocalDate from, LocalDate to) {
         List<DailyNetAmount> result = new ArrayList<>();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH);
-        List<Income> incomes = incomeRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(userId, from, to);
-        List<Expense> expenses = expenseRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(userId, from, to);
         for (LocalDate cursor = from; !cursor.isAfter(to); cursor = cursor.plusDays(1)) {
             LocalDate currentDate = cursor;
-            BigDecimal dailyIncome = incomes.stream()
+            BigDecimal dailyManualIncome = incomes.stream()
                     .filter(i -> currentDate.equals(i.getDate()))
                     .map(Income::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal dailyBookingIncome = bookingIncomeForCalendarDay(bookingScope, currentDate);
+            BigDecimal dailyIncome = dailyManualIncome.add(dailyBookingIncome);
             BigDecimal dailyExpense = expenses.stream()
                     .filter(e -> currentDate.equals(e.getDate()))
                     .map(Expense::getAmount)
@@ -289,22 +307,82 @@ public class ReportService {
         return result;
     }
 
-    private List<DailyNetAmount> buildDailyFinancial(List<Income> incomes, List<Expense> expenses, LocalDate from, LocalDate to) {
-        List<DailyNetAmount> result = new ArrayList<>();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH);
-        for (LocalDate cursor = from; !cursor.isAfter(to); cursor = cursor.plusDays(1)) {
-            LocalDate currentDate = cursor;
-            BigDecimal dailyIncome = incomes.stream()
-                    .filter(i -> currentDate.equals(i.getDate()))
-                    .map(Income::getAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal dailyExpense = expenses.stream()
-                    .filter(e -> currentDate.equals(e.getDate()))
-                    .map(Expense::getAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            result.add(new DailyNetAmount(formatter.format(currentDate), dailyIncome.subtract(dailyExpense)));
+    /**
+     * Portion of booking revenue (daily rate × overlapping booked days) for occupied listings in {@code scope},
+     * intersected with the inclusive report window {@code [reportFrom, reportTo]}.
+     */
+    private BigDecimal sumBookingIncomeInRange(List<Property> scope, LocalDate reportFrom, LocalDate reportTo) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (Property p : scope) {
+            sum = sum.add(bookingIncomeSliceForReportRange(p, reportFrom, reportTo));
         }
-        return result;
+        return sum.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal bookingIncomeSliceForReportRange(Property p, LocalDate reportFrom, LocalDate reportTo) {
+        if (!p.isOccupied() || !p.isBookingDateRangeComplete() || !p.isDailyRatePositive()) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        LocalDate bookedLastInclusive = p.getDateTo().minusDays(1);
+        if (bookedLastInclusive.isBefore(p.getDateFrom())) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        LocalDate sliceStart = p.getDateFrom().isAfter(reportFrom) ? p.getDateFrom() : reportFrom;
+        LocalDate sliceEnd = bookedLastInclusive.isBefore(reportTo) ? bookedLastInclusive : reportTo;
+        if (sliceStart.isAfter(sliceEnd)) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return BookingPricing.calculateBookingTotal(p.getRevenue(), sliceStart, sliceEnd.plusDays(1));
+    }
+
+    private BigDecimal bookingIncomeForCalendarDay(List<Property> scope, LocalDate day) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (Property p : scope) {
+            if (!p.isOccupied() || !p.isBookingDateRangeComplete() || !p.isDailyRatePositive()) {
+                continue;
+            }
+            LocalDate bookedLastInclusive = p.getDateTo().minusDays(1);
+            if (bookedLastInclusive.isBefore(p.getDateFrom())) {
+                continue;
+            }
+            if (day.isBefore(p.getDateFrom()) || day.isAfter(bookedLastInclusive)) {
+                continue;
+            }
+            sum = sum.add(p.getRevenue());
+        }
+        return sum.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private void accumulateBookingIncomeByCalendarDay(Map<LocalDate, BigDecimal> incomeByDate,
+                                                      List<Property> scope,
+                                                      LocalDate from,
+                                                      LocalDate to) {
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            BigDecimal bump = bookingIncomeForCalendarDay(scope, d);
+            if (bump.signum() != 0) {
+                incomeByDate.merge(d, bump, BigDecimal::add);
+            }
+        }
+    }
+
+    private String normalizeIncomeCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return "Other";
+        }
+        return "booking".equalsIgnoreCase(category.trim()) ? "Booking" : "Other";
+    }
+
+    private String normalizeExpenseCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return "Other";
+        }
+        String trimmed = category.trim();
+        for (String allowed : EXPENSE_CATEGORIES) {
+            if (allowed.equalsIgnoreCase(trimmed)) {
+                return allowed;
+            }
+        }
+        return "Other";
     }
 
     private ExpenseChartData buildExpenseChartData(Map<String, BigDecimal> expenseBreakdown) {
@@ -377,10 +455,6 @@ public class ReportService {
 
     private String normalizeTransactionType(String type) {
         return type.trim().toUpperCase(Locale.ROOT);
-    }
-
-    private String categoryOrDefault(String category) {
-        return category == null || category.isBlank() ? "Other" : category;
     }
 
     private TransactionRow toTransactionRow(Income income) {
