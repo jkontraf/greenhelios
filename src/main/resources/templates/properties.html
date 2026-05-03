@@ -100,11 +100,6 @@
           <div class="properties-mini-card__label" th:text="#{properties.kpi.total}">Total Properties</div>
           <div class="properties-mini-card__value"
                th:text="${totalProperties}">24</div>
-          <div class="properties-mini-card__meta properties-mini-card__meta--green"
-               th:if="${totalProperties > 0}">
-            <svg class="lc"><use href="#i-arrow-up"/></svg>
-            <span th:text="#{properties.kpi.totalMeta}">+2 this month</span>
-          </div>
           <div class="properties-mini-card__icon properties-mini-card__icon--blue">
             <svg class="lc"><use href="#i-home"/></svg>
           </div>
@@ -114,11 +109,6 @@
           <div class="properties-mini-card__label" th:text="#{properties.kpi.occupancy}">Occupancy Rate</div>
           <div class="properties-mini-card__value"
                th:text="${occupancyRate + '%'}">92%</div>
-          <div class="properties-mini-card__meta properties-mini-card__meta--green"
-               th:if="${totalProperties > 0}">
-            <svg class="lc"><use href="#i-arrow-up"/></svg>
-            <span th:text="#{properties.kpi.occupancyMeta}">+4.5% vs last month</span>
-          </div>
           <div class="properties-mini-card__icon properties-mini-card__icon--green">
             <svg class="lc"><use href="#i-occupancy"/></svg>
           </div>
@@ -127,8 +117,11 @@
         <article class="properties-mini-card">
           <div class="properties-mini-card__label" th:text="#{properties.kpi.revenue}">Total Revenue</div>
           <div class="properties-mini-card__value"
-               th:text="${estimatedRevenue}">$142.5k</div>
-          <div class="properties-mini-card__meta" th:if="${totalProperties > 0}" th:text="#{properties.kpi.revenueMonth}">Current Month</div>
+               id="propertiesKpiPortfolioRevenue"
+               th:text="${@moneyFormatting.formatEur(propertiesPortfolioBookingTotal)}">€0.00</div>
+          <div class="properties-mini-card__meta"
+               th:if="${totalProperties > 0}"
+               th:text="#{properties.kpi.revenueSub}">Sum of booking totals</div>
           <div class="properties-mini-card__icon properties-mini-card__icon--purple">
             <svg class="lc"><use href="#i-wallet"/></svg>
           </div>
@@ -184,7 +177,7 @@
             <div class="property-row-card__badge"
                  th:classappend="'property-row-card__badge--' + ${property.statusBadgeClass}"
                  th:switch="${property.status}">
-              <span th:case="'Vacant'" th:text="#{properties.vacant}">Vacant</span>
+              <span th:case="'Vacant'" th:text="#{properties.card.badgeVacant}">Available</span>
               <span th:case="'Maintenance'" th:text="#{properties.maintenance}">Maintenance</span>
               <span th:case="'Occupied'" th:text="#{properties.occupied}">Occupied</span>
               <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
@@ -206,32 +199,39 @@
               </div>
 
               <div class="property-row-card__price-block property-row-card__booking-block">
-                <th:block th:if="${!property.bookingDateRangeComplete}">
-                  <div class="property-row-card__booking-muted" th:text="#{properties.booking.noDates}">No booking dates</div>
+                <th:block th:if="${property.underMaintenance}">
+                  <p class="property-row-card__maintenance-note mb-0"
+                     th:text="#{properties.maintenanceCard.message}">
+                    This property is under maintenance.
+                  </p>
                 </th:block>
-                <th:block th:if="${property.bookingDateRangeComplete}">
-                  <div class="property-row-card__booking-range"
-                       th:text="#{properties.booking.range(${#temporals.format(property.dateFrom, 'dd/MM/yyyy')}, ${#temporals.format(property.dateTo, 'dd/MM/yyyy')})}">
-                    Booked: 12/05/2026 – 17/05/2026
-                  </div>
-                  <div class="property-row-card__booking-days"
-                       th:text="#{properties.booking.days(${property.bookingDayCount})}">5 days</div>
-                  <div th:if="${property.dailyRatePositive}"
-                       class="property-row-card__booking-total"
-                       th:text="#{properties.booking.total(${@moneyFormatting.formatEur(property.bookingTotal)})}">
-                    Booking total: €280.00
-                  </div>
-                  <div th:if="${!property.dailyRatePositive}"
-                       class="property-row-card__booking-muted"
-                       th:text="#{properties.booking.noAmount}">No amount available</div>
+                <th:block th:if="${property.occupied}">
+                  <th:block th:if="${!property.bookingDateRangeComplete}">
+                    <div class="property-row-card__booking-muted" th:text="#{properties.booking.noDates}">No booking dates</div>
+                  </th:block>
+                  <th:block th:if="${property.bookingDateRangeComplete}">
+                    <div class="property-row-card__booking-range"
+                         th:text="#{properties.booking.range(${#temporals.format(property.dateFrom, 'dd/MM/yyyy')}, ${#temporals.format(property.dateTo, 'dd/MM/yyyy')})}">
+                      Booked: 12/05/2026 – 17/05/2026
+                    </div>
+                    <div class="property-row-card__booking-days"
+                         th:text="#{properties.booking.days(${property.bookingDayCount})}">5 days</div>
+                    <div th:if="${property.dailyRatePositive}"
+                         class="property-row-card__booking-total"
+                         th:text="#{properties.booking.total(${@moneyFormatting.formatEur(property.bookingTotal)})}">
+                      Booking total: €280.00
+                    </div>
+                    <div th:if="${!property.dailyRatePositive}"
+                         class="property-row-card__booking-muted"
+                         th:text="#{properties.booking.noAmount}">No amount available</div>
+                  </th:block>
                 </th:block>
-                <div class="property-row-card__due"
-                     th:switch="${property.status}">
-                  <span th:case="'Vacant'" th:text="#{properties.status.available}">Available now</span>
-                  <span th:case="'Maintenance'" th:text="#{properties.status.maintScheduled}">Maintenance scheduled</span>
-                  <span th:case="'Occupied'" th:text="#{properties.status.occupiedStatus}">Occupied</span>
-                  <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
-                </div>
+                <th:block th:if="${property.vacant}">
+                  <p class="property-row-card__available-note mb-0"
+                     th:text="#{properties.card.availableMessage}">
+                    This property is available.
+                  </p>
+                </th:block>
               </div>
             </div>
 
@@ -244,7 +244,7 @@
                 <svg class="lc"><use href="#i-bath"/></svg>
                 <span th:text="${#messages.msg('properties.chip.baths', property.bathrooms)}">3 Baths</span>
               </span>
-              <span class="property-chip">
+              <span class="property-chip" th:if="${property.occupied}">
                 <svg class="lc"><use href="#i-users"/></svg>
                 <span th:text="${#messages.msg('properties.chip.occupants', property.occupants)}">4 Occupants</span>
               </span>
@@ -254,21 +254,7 @@
               </span>
             </div>
 
-            <div class="property-row-card__footer">
-              <div class="property-row-card__status-line">
-                <span class="property-row-card__status-dot"
-                      th:classappend="'property-row-card__status-dot--' + ${property.statusBadgeClass}"></span>
-                <span>
-                  <span th:text="#{properties.label.statusPrefix}">Status</span><span>: </span>
-                  <th:block th:switch="${property.status}">
-                    <span th:case="'Vacant'" th:text="#{properties.vacant}">Vacant</span>
-                    <span th:case="'Maintenance'" th:text="#{properties.maintenance}">Maintenance</span>
-                    <span th:case="'Occupied'" th:text="#{properties.occupied}">Occupied</span>
-                    <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
-                  </th:block>
-                </span>
-              </div>
-
+            <div class="property-row-card__footer property-row-card__footer--actions-only">
               <div class="property-row-card__actions">
                 <button type="button"
                         class="btn btn-sm btn-outline-dark property-detail-open"
@@ -851,11 +837,12 @@
       })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (json) {
-            return res.ok && json && json.success === true;
+            var ok = res.ok && json && json.success === true;
+            return { ok: ok, json: json };
           });
         })
         .catch(function () {
-          return false;
+          return { ok: false, json: {} };
         });
     }
 
@@ -883,8 +870,14 @@
         var ctx = window.__propertiesDeleteCtx || {};
         if (!pendingDeleteId) return;
         deleteConfirmBtn.disabled = true;
-        postDeleteRequest().then(function (ok) {
+        postDeleteRequest().then(function (result) {
+          var ok = result && result.ok;
+          var json = (result && result.json) ? result.json : {};
           if (ok && deleteTargetCard && deleteTargetCard.parentNode) deleteTargetCard.remove();
+          if (ok && json.portfolioRevenueFormatted) {
+            var revEl = document.getElementById('propertiesKpiPortfolioRevenue');
+            if (revEl) revEl.textContent = json.portfolioRevenueFormatted;
+          }
           if (ok && propertiesList && !propertiesList.querySelector('.property-row-card')) {
             var exists = propertiesList.querySelector('.properties-empty-state--dynamic');
             if (!exists) {

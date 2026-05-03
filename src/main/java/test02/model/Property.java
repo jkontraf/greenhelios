@@ -19,6 +19,7 @@ import test02.BookingPricing;
 import test02.MoneyFormatting;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 
 @Entity
@@ -138,10 +139,26 @@ public class Property {
         return revenue != null && revenue.signum() > 0;
     }
 
+    public boolean isUnderMaintenance() {
+        return "Maintenance".equals(status);
+    }
+
+    public boolean isOccupied() {
+        return "Occupied".equals(status);
+    }
+
+    public boolean isVacant() {
+        return "Vacant".equals(status);
+    }
+
     /**
-     * Booking total: {@link #revenue} as daily rate × days between {@code dateFrom} and {@code dateTo}.
+     * Booking total: daily rate × booked days — only defined for occupied listings.
+     * Vacant and maintenance properties do not contribute to portfolio totals.
      */
     public BigDecimal getBookingTotal() {
+        if (!isOccupied()) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
         return BookingPricing.calculateBookingTotal(revenue, dateFrom, dateTo);
     }
 
