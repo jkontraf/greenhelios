@@ -18,9 +18,9 @@
       <div class="property-detail-sheet__badge property-row-card__badge"
            th:classappend="'property-row-card__badge--' + *{statusBadgeClass}"
            th:switch="*{status}">
-        <span th:case="'Vacant'" th:text="#{properties.status.available}">Available now</span>
-        <span th:case="'Maintenance'" th:text="#{properties.status.maintScheduled}">Maintenance scheduled</span>
-        <span th:case="'Occupied'" th:text="#{properties.status.occupiedStatus}">Occupied</span>
+        <span th:case="'Vacant'" th:text="#{properties.card.badgeVacant}">Available</span>
+        <span th:case="'Maintenance'" th:text="#{properties.maintenance}">Maintenance</span>
+        <span th:case="'Occupied'" th:text="#{properties.occupied}">Occupied</span>
         <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
       </div>
       <div class="property-detail-sheet__image property-row-card__image"
@@ -35,17 +35,19 @@
       <span th:text="*{location}">Location</span>
     </p>
 
-    <dl class="property-detail-dl">
+    <p th:if="${detailProperty.underMaintenance}"
+       class="property-detail-sheet__maintenance-msg"
+       th:text="#{properties.maintenanceCard.message}">
+      This property is under maintenance.
+    </p>
 
-      <div class="property-detail-dl__row">
-        <dt th:text="#{properties.detail.label.status}">Status</dt>
-        <dd th:switch="*{status}">
-          <span th:case="'Vacant'" th:text="#{properties.status.available}">Available now</span>
-          <span th:case="'Maintenance'" th:text="#{properties.status.maintScheduled}">Maintenance scheduled</span>
-          <span th:case="'Occupied'" th:text="#{properties.status.occupiedStatus}">Occupied</span>
-          <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
-        </dd>
-      </div>
+    <p th:if="${detailProperty.vacant}"
+       class="property-detail-sheet__available-msg"
+       th:text="#{properties.card.availableMessage}">
+      This property is available.
+    </p>
+
+    <dl class="property-detail-dl">
 
       <div class="property-detail-dl__row">
         <dt th:text="#{properties.detail.label.category}">Category</dt>
@@ -69,42 +71,44 @@
         <dd th:text="*{energyClass}">A</dd>
       </div>
 
-      <div class="property-detail-dl__row">
-        <dt th:text="#{properties.detail.label.booking}">Booking</dt>
-        <dd class="property-detail-dl__dd--multi">
-          <th:block th:if="${!detailProperty.bookingDateRangeComplete}">
-            <span th:text="#{properties.booking.noDates}">No booking dates</span>
-          </th:block>
-          <th:block th:if="${detailProperty.bookingDateRangeComplete}">
-            <div th:text="#{properties.booking.range(${#temporals.format(detailProperty.dateFrom, 'dd/MM/yyyy')}, ${#temporals.format(detailProperty.dateTo, 'dd/MM/yyyy')})}">
-              Dates
-            </div>
-          </th:block>
-        </dd>
-      </div>
-
-      <div class="property-detail-dl__row" th:if="${detailProperty.bookingDateRangeComplete}">
-        <dt th:text="#{properties.detail.label.days}">Days</dt>
-        <dd th:text="#{properties.detail.daysDisplay(${detailProperty.bookingDayCount})}">5 days</dd>
-      </div>
-
-      <div class="property-detail-dl__row">
-        <dt th:text="#{properties.detail.label.bookingTotal}">Booking total</dt>
-        <dd class="property-detail-dl__dd--accent">
-          <th:block th:if="${!detailProperty.bookingDateRangeComplete}">
-            <span th:text="#{properties.booking.noDates}">—</span>
-          </th:block>
-          <th:block th:if="${detailProperty.bookingDateRangeComplete}">
-            <th:block th:if="${detailProperty.dailyRatePositive}"
-                      th:text="${@moneyFormatting.formatEur(detailProperty.bookingTotal)}">
-              €0.00
+      <th:block th:if="${detailProperty.occupied}">
+        <div class="property-detail-dl__row">
+          <dt th:text="#{properties.detail.label.booking}">Booking</dt>
+          <dd class="property-detail-dl__dd--multi">
+            <th:block th:if="${!detailProperty.bookingDateRangeComplete}">
+              <span th:text="#{properties.booking.noDates}">No booking dates</span>
             </th:block>
-            <th:block th:if="${!detailProperty.dailyRatePositive}">
-              <span th:text="#{properties.booking.noAmount}">No amount available</span>
+            <th:block th:if="${detailProperty.bookingDateRangeComplete}">
+              <div th:text="#{properties.booking.range(${#temporals.format(detailProperty.dateFrom, 'dd/MM/yyyy')}, ${#temporals.format(detailProperty.dateTo, 'dd/MM/yyyy')})}">
+                Dates
+              </div>
             </th:block>
-          </th:block>
-        </dd>
-      </div>
+          </dd>
+        </div>
+
+        <div class="property-detail-dl__row" th:if="${detailProperty.bookingDateRangeComplete}">
+          <dt th:text="#{properties.detail.label.days}">Days</dt>
+          <dd th:text="#{properties.detail.daysDisplay(${detailProperty.bookingDayCount})}">5 days</dd>
+        </div>
+
+        <div class="property-detail-dl__row">
+          <dt th:text="#{properties.detail.label.bookingTotal}">Booking total</dt>
+          <dd class="property-detail-dl__dd--accent">
+            <th:block th:if="${!detailProperty.bookingDateRangeComplete}">
+              <span th:text="#{properties.booking.noDates}">—</span>
+            </th:block>
+            <th:block th:if="${detailProperty.bookingDateRangeComplete}">
+              <th:block th:if="${detailProperty.dailyRatePositive}"
+                        th:text="${@moneyFormatting.formatEur(detailProperty.bookingTotal)}">
+                €0.00
+              </th:block>
+              <th:block th:if="${!detailProperty.dailyRatePositive}">
+                <span th:text="#{properties.booking.noAmount}">No amount available</span>
+              </th:block>
+            </th:block>
+          </dd>
+        </div>
+      </th:block>
 
       <div class="property-detail-dl__row">
         <dt th:text="#{properties.detail.label.beds}">Beds</dt>
@@ -116,7 +120,7 @@
         <dd th:text="*{bathrooms}">1</dd>
       </div>
 
-      <div class="property-detail-dl__row">
+      <div class="property-detail-dl__row" th:if="${detailProperty.occupied}">
         <dt th:text="#{properties.detail.label.occupants}">Occupants</dt>
         <dd th:text="*{occupants}">2</dd>
       </div>

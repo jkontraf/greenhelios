@@ -29,12 +29,14 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
@@ -303,6 +305,77 @@ class WebFlowIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "portfolio-rev@test.local", roles = {"ADMIN"})
+    void propertiesPagePortfolioRevenueSumsBookingTotalsAcrossListings() throws Exception {
+        User user = userRepository.save(new User("portfolio-rev@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property a = new Property(
+                null, "A", "Loc", "Residential", "80 sqm", "Occupied",
+                new BigDecimal("70"), "A", 2, 1, 2, "property-card__image--one", user);
+        a.setDateFrom(LocalDate.of(2026, 5, 12));
+        a.setDateTo(LocalDate.of(2026, 5, 16));
+        propertyRepository.save(a);
+
+        Property b = new Property(
+                null, "B", "Loc", "Residential", "80 sqm", "Occupied",
+                new BigDecimal("50"), "A", 2, 1, 2, "property-card__image--one", user);
+        b.setDateFrom(LocalDate.of(2026, 6, 1));
+        b.setDateTo(LocalDate.of(2026, 6, 3));
+        propertyRepository.save(b);
+
+        mockMvc.perform(get("/properties"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("€380.00")));
+    }
+
+    @Test
+    @WithMockUser(username = "maint-excl-portfolio@test.local", roles = {"ADMIN"})
+    void propertiesPagePortfolioBookingTotalIgnoresMaintenanceListings() throws Exception {
+        User user = userRepository.save(new User("maint-excl-portfolio@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property a = new Property(
+                null, "Booking A", "Loc", "Residential", "80 sqm", "Occupied",
+                new BigDecimal("70"), "A", 2, 1, 2, "property-card__image--one", user);
+        a.setDateFrom(LocalDate.of(2026, 5, 12));
+        a.setDateTo(LocalDate.of(2026, 5, 16));
+        propertyRepository.save(a);
+
+        Property maint = new Property(
+                null, "Under Maint", "Loc", "Residential", "90 sqm", "Maintenance",
+                new BigDecimal("500"), "A", 2, 1, 8, "property-card__image--one", user);
+        maint.setDateFrom(LocalDate.of(2026, 1, 1));
+        maint.setDateTo(LocalDate.of(2026, 1, 20));
+        propertyRepository.save(maint);
+
+        mockMvc.perform(get("/properties"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("€280.00")))
+                .andExpect(content().string(not(containsString("€9980"))));
+    }
+
+    @Test
+    @WithMockUser(username = "vacant-excl-portfolio@test.local", roles = {"ADMIN"})
+    void propertiesPagePortfolioBookingTotalIgnoresVacantListingsEvenWithDates() throws Exception {
+        User user = userRepository.save(new User("vacant-excl-portfolio@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property occ = new Property(
+                null, "Let Unit", "Loc", "Residential", "80 sqm", "Occupied",
+                new BigDecimal("70"), "A", 2, 1, 2, "property-card__image--one", user);
+        occ.setDateFrom(LocalDate.of(2026, 5, 12));
+        occ.setDateTo(LocalDate.of(2026, 5, 16));
+        propertyRepository.save(occ);
+
+        Property vac = new Property(
+                null, "Empty Unit", "Loc", "Residential", "90 sqm", "Vacant",
+                new BigDecimal("500"), "A", 2, 1, 0, "property-card__image--one", user);
+        vac.setDateFrom(LocalDate.of(2026, 1, 1));
+        vac.setDateTo(LocalDate.of(2026, 1, 20));
+        propertyRepository.save(vac);
+
+        mockMvc.perform(get("/properties"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("€280.00")))
+                .andExpect(content().string(not(containsString("€9,500"))));
+    }
+
+    @Test
     @WithMockUser(username = "del-prop-json@test.local", roles = {"ADMIN"})
     void propertiesDeleteWithJsonAcceptReturnsSuccessFlag() throws Exception {
         User user = userRepository.save(new User("del-prop-json@test.local", passwordEncoder.encode("x"), "ADMIN", true));
@@ -317,7 +390,8 @@ class WebFlowIntegrationTest {
                         .header("Accept", MediaType.APPLICATION_JSON_VALUE)
                         .param("page", "0"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.portfolioRevenueFormatted").value("€0.00"));
 
         assertThat(propertyRepository.findById(property.getId())).isEmpty();
     }
@@ -341,7 +415,27 @@ class WebFlowIntegrationTest {
         mockMvc.perform(get("/properties/details/" + property.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Detail Test Villa")))
-                .andExpect(content().string(containsString("property-detail-sheet")));
+                .andExpect(content().string(containsString("property-detail-sheet")))
+                .andExpect(content().string(containsString("This property is available.")))
+                .andExpect(content().string(not(containsString("Booking total"))));
+    }
+
+    @Test
+    @WithMockUser(username = "detail-maint@test.local", roles = {"ADMIN"})
+    void propertyDetailsMaintenanceSkipsBookingAndOccupants() throws Exception {
+        User user = userRepository.save(new User("detail-maint@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property p = propertyRepository.save(new Property(
+                null, "Maint Tower", "Athens", "Residential",
+                "80 sqm", "Maintenance", new BigDecimal("100"), "A", 2, 1, 6, "property-card__image--one", user));
+        p.setDateFrom(LocalDate.of(2026, 2, 1));
+        p.setDateTo(LocalDate.of(2026, 2, 10));
+        propertyRepository.save(p);
+
+        mockMvc.perform(get("/properties/details/" + p.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("This property is under maintenance.")))
+                .andExpect(content().string(not(containsString("Booking total"))))
+                .andExpect(content().string(not(containsString("Occupants"))));
     }
 
     @Test

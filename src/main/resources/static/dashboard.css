@@ -1920,6 +1920,10 @@ canvas {
     margin-bottom: 8px;
 }
 
+.properties-mini-card:not(:has(.properties-mini-card__meta)) .properties-mini-card__value {
+    margin-bottom: 0;
+}
+
 .properties-mini-card__meta {
     font-size: 0.72rem;
     color: #64748B;
@@ -2138,6 +2142,20 @@ canvas {
     font-weight: 600;
     color: #64748B;
     line-height: 1.35;
+}
+
+.property-row-card__maintenance-note {
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: #9a3412;
+}
+
+.property-row-card__available-note {
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: #1d4ed8;
 }
 
 .property-row-card__booking-block .property-row-card__due {
@@ -2432,6 +2450,30 @@ canvas {
 .property-detail-sheet__location .lc {
     flex-shrink: 0;
     margin-top: 2px;
+}
+
+.property-detail-sheet__maintenance-msg {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    font-weight: 600;
+    color: #9a3412;
+    background: rgba(249, 115, 22, 0.12);
+    border: 1px solid rgba(249, 115, 22, 0.22);
+}
+
+.property-detail-sheet__available-msg {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    font-weight: 600;
+    color: #1d4ed8;
+    background: rgba(37, 99, 235, 0.1);
+    border: 1px solid rgba(37, 99, 235, 0.22);
 }
 
 .property-detail-dl {
@@ -4371,6 +4413,14 @@ body {
     gap: 12px;
 }
 
+.property-row-card__footer.property-row-card__footer--actions-only {
+    justify-content: flex-end;
+}
+
+.properties-list-v2--grid .property-row-card__footer.property-row-card__footer--actions-only {
+    justify-content: flex-start;
+}
+
 .property-row-card__status-line {
     display: inline-flex;
     align-items: center;
@@ -5451,6 +5501,26 @@ body {
 
 [data-theme="dark"] .property-detail-sheet__location {
     color: var(--gh-muted);
+}
+
+[data-theme="dark"] .property-detail-sheet__maintenance-msg {
+    color: #fdba74;
+    background: rgba(249, 115, 22, 0.14);
+    border-color: rgba(251, 146, 60, 0.35);
+}
+
+[data-theme="dark"] .property-detail-sheet__available-msg {
+    color: #93c5fd;
+    background: rgba(37, 99, 235, 0.18);
+    border-color: rgba(147, 197, 253, 0.35);
+}
+
+[data-theme="dark"] .property-row-card__maintenance-note {
+    color: #fdba74;
+}
+
+[data-theme="dark"] .property-row-card__available-note {
+    color: #93c5fd;
 }
 
 [data-theme="dark"] .property-detail-dl__row {
@@ -6871,6 +6941,10 @@ body,
     margin-top: 0;
 }
 
+.properties-mini-card:not(:has(.properties-mini-card__meta)) .properties-mini-card__value {
+    margin-bottom: 0;
+}
+
 /* Topbar dropdown fallback: visible on click/focus even if JS is delayed. */
 .topbar,
 .topbar__actions {
@@ -7160,6 +7234,14 @@ body.modal-open .topbar-profile__menu {
 .property-row-card__footer {
     justify-content: space-between;
     gap: 16px;
+}
+
+.property-row-card__footer.property-row-card__footer--actions-only {
+    justify-content: flex-end;
+}
+
+.properties-list-v2--grid .property-row-card__footer.property-row-card__footer--actions-only {
+    justify-content: flex-start;
 }
 
 .reports-filters-row {

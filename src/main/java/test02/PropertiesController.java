@@ -23,7 +23,9 @@ import test02.service.CurrentUserService;
 import test02.service.NotificationService;
 import test02.service.PropertyService;
 
+import java.math.BigDecimal;
 import java.security.Principal;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -36,15 +38,18 @@ public class PropertiesController {
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final MessageSource messageSource;
+    private final MoneyFormatting moneyFormatting;
 
     public PropertiesController(PropertyService propertyService,
                                 CurrentUserService currentUserService,
                                 NotificationService notificationService,
-                                MessageSource messageSource) {
+                                MessageSource messageSource,
+                                MoneyFormatting moneyFormatting) {
         this.propertyService = propertyService;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
         this.messageSource = messageSource;
+        this.moneyFormatting = moneyFormatting;
     }
 
     @GetMapping("/properties")
@@ -148,12 +153,24 @@ public class PropertiesController {
         User user = currentUserService.resolveAuthenticatedUser(principal);
         boolean deleted = propertyService.deleteProperty(id, user.getId());
 
+        BigDecimal portfolioBookingTotal = portfolioBookingTotal(user.getId());
+
         boolean wantsJson = accept != null && accept.contains(MediaType.APPLICATION_JSON_VALUE);
         if (wantsJson) {
-            return ResponseEntity.ok(Map.of("success", deleted));
+            Map<String, Object> body = new HashMap<>();
+            body.put("success", deleted);
+            body.put("portfolioRevenueFormatted", moneyFormatting.formatEur(portfolioBookingTotal));
+            return ResponseEntity.ok(body);
         }
 
         return "redirect:/properties?page=" + page;
+    }
+
+    private BigDecimal portfolioBookingTotal(long userId) {
+        return MoneyFormatting.scaled(
+                propertyService.findAllByUser(userId).stream()
+                        .map(Property::getBookingTotal)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     private void populateModel(Model model, int page, User user, String query, String status, String category) {
@@ -176,7 +193,7 @@ public class PropertiesController {
         model.addAttribute("totalProperties", total);
         model.addAttribute("maintenanceCount", maintenance);
         model.addAttribute("occupancyRate", occupancyRate);
-        model.addAttribute("estimatedRevenue", "$142.5k");
+        model.addAttribute("propertiesPortfolioBookingTotal", portfolioBookingTotal(user.getId()));
         model.addAttribute("filterQuery", defaultValue(query));
         model.addAttribute("selectedStatus", defaultValue(status));
         model.addAttribute("selectedCategory", defaultValue(category));
