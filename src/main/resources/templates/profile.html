@@ -14,6 +14,7 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+  <th:block th:replace="~{fragments/tailwind-responsive :: utilities}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -52,7 +53,7 @@
 
           <div class="profile-photo-meta">
             <h3 class="profile-section-title" th:text="#{profile.photo.title}">Profile Photo</h3>
-            <p class="profile-muted-text" th:text="#{profile.photo.help}">
+            <p class="profile-muted-text hidden md:block" th:text="#{profile.photo.help}">
               JPG, PNG, or WEBP format, up to 400×400 pixels.
             </p>
             <p class="profile-photo-inline-error text-danger small mb-0"
@@ -150,7 +151,7 @@
               <input id="email" name="email" type="email"
                      th:value="${profileEmail}" readonly />
             </div>
-            <p class="profile-field-hint" th:text="#{profile.emailFieldHint}">
+            <p class="profile-field-hint hidden md:block" th:text="#{profile.emailFieldHint}">
               This email will be used for account notifications and login.
             </p>
           </div>
@@ -178,7 +179,7 @@
                th:attr="aria-label=#{profile.notif.profileUpdates}"></div>
           <div class="notification-setting__content">
             <div class="notification-setting__title" th:text="#{profile.notif.profileUpdates}">Product Updates</div>
-            <div class="notification-setting__desc" th:text="#{profile.notif.profileUpdatesDesc}">
+            <div class="notification-setting__desc hidden md:block" th:text="#{profile.notif.profileUpdatesDesc}">
               Receive emails about new features and improvements.
             </div>
           </div>
@@ -192,7 +193,7 @@
                th:attr="aria-label=#{profile.notif.secAlerts}"></div>
           <div class="notification-setting__content">
             <div class="notification-setting__title" th:text="#{profile.notif.secAlerts}">Security Alerts</div>
-            <div class="notification-setting__desc" th:text="#{profile.notif.secAlertsDesc}">
+            <div class="notification-setting__desc hidden md:block" th:text="#{profile.notif.secAlertsDesc}">
               Get notified about suspicious activity on your account.
             </div>
           </div>
@@ -206,7 +207,7 @@
                th:attr="aria-label=#{profile.notif.billingReports}"></div>
           <div class="notification-setting__content">
             <div class="notification-setting__title" th:text="#{profile.notif.billingReports}">Billing Reports</div>
-            <div class="notification-setting__desc" th:text="#{profile.notif.billingReportsDesc}">
+            <div class="notification-setting__desc hidden md:block" th:text="#{profile.notif.billingReportsDesc}">
               Receive monthly invoices and usage summaries.
             </div>
           </div>

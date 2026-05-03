@@ -14,6 +14,7 @@
     />
 
     <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+    <th:block th:replace="~{fragments/tailwind-responsive :: utilities}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -30,7 +31,7 @@
             <section class="help-hero-card">
                 <h1 class="help-hero-card__title" th:text="#{help.hero.title}">How can we help you today?</h1>
 
-                <p class="help-hero-card__subtitle" th:text="#{help.hero.subtitle}">
+                <p class="help-hero-card__subtitle hidden sm:block" th:text="#{help.hero.subtitle}">
                 </p>
 
                 <form class="help-search-form" method="get" th:action="@{/help-center}">
@@ -52,42 +53,42 @@
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--blue"><svg class="lc"><use href="#i-user"/></svg></div>
                     <h3 class="help-category-card__title" th:text="#{help.cat.accountTitle}">Account</h3>
-                    <p class="help-category-card__desc" th:text="#{help.cat.accountDesc}">
+                    <p class="help-category-card__desc hidden md:block" th:text="#{help.cat.accountDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--green"><svg class="lc"><use href="#i-wallet"/></svg></div>
                     <h3 class="help-category-card__title" th:text="#{help.cat.billingTitle}">Billing</h3>
-                    <p class="help-category-card__desc" th:text="#{help.cat.billingDesc}">
+                    <p class="help-category-card__desc hidden md:block" th:text="#{help.cat.billingDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--blue"><svg class="lc"><use href="#i-shield"/></svg></div>
                     <h3 class="help-category-card__title" th:text="#{help.cat.securityTitle}">Security</h3>
-                    <p class="help-category-card__desc" th:text="#{help.cat.securityDesc}">
+                    <p class="help-category-card__desc hidden md:block" th:text="#{help.cat.securityDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--green"><svg class="lc"><use href="#i-chart"/></svg></div>
                     <h3 class="help-category-card__title" th:text="#{help.cat.reportsTitle}">Reports</h3>
-                    <p class="help-category-card__desc" th:text="#{help.cat.reportsDesc}">
+                    <p class="help-category-card__desc hidden md:block" th:text="#{help.cat.reportsDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--pink"><svg class="lc"><use href="#i-settings"/></svg></div>
                     <h3 class="help-category-card__title" th:text="#{help.cat.integrationTitle}">Integrations</h3>
-                    <p class="help-category-card__desc" th:text="#{help.cat.integrationDesc}">
+                    <p class="help-category-card__desc hidden md:block" th:text="#{help.cat.integrationDesc}">
                     </p>
                 </article>
 
                 <article class="help-category-card">
                     <div class="help-category-card__icon help-category-card__icon--purple"><svg class="lc"><use href="#i-home"/></svg></div>
                     <h3 class="help-category-card__title" th:text="#{help.cat.mobileTitle}">Mobile App</h3>
-                    <p class="help-category-card__desc" th:text="#{help.cat.mobileDesc}">
+                    <p class="help-category-card__desc hidden md:block" th:text="#{help.cat.mobileDesc}">
                     </p>
                 </article>
             </section>
@@ -100,7 +101,7 @@
                         <div class="help-resource-item__icon help-resource-item__icon--blue"><svg class="lc"><use href="#i-users"/></svg></div>
                         <div class="help-resource-item__content">
                             <h3 class="help-resource-item__title" th:text="#{help.resource.forum.title}">Forum</h3>
-                            <p class="help-resource-item__desc" th:text="#{help.resource.forum.desc}">
+                            <p class="help-resource-item__desc hidden md:block" th:text="#{help.resource.forum.desc}">
                             </p>
                             <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="help-resource-item__link" th:text="#{help.resource.forum.link}">Visit Forum</a>
                         </div>
@@ -110,7 +111,7 @@
                         <div class="help-resource-item__icon help-resource-item__icon--red"><svg class="lc"><use href="#i-chart"/></svg></div>
                         <div class="help-resource-item__content">
                             <h3 class="help-resource-item__title" th:text="#{help.resource.video.title}">Video</h3>
-                            <p class="help-resource-item__desc" th:text="#{help.resource.video.desc}">
+                            <p class="help-resource-item__desc hidden md:block" th:text="#{help.resource.video.desc}">
                             </p>
                             <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="help-resource-item__link" th:text="#{help.resource.video.link}">Watch</a>
                         </div>
@@ -120,7 +121,7 @@
                         <div class="help-resource-item__icon help-resource-item__icon--purple"><svg class="lc"><use href="#i-settings"/></svg></div>
                         <div class="help-resource-item__content">
                             <h3 class="help-resource-item__title" th:text="#{help.resource.dev.title}">Developer</h3>
-                            <p class="help-resource-item__desc" th:text="#{help.resource.dev.desc}">
+                            <p class="help-resource-item__desc hidden md:block" th:text="#{help.resource.dev.desc}">
                             </p>
                             <a href="https://spring.io/projects/spring-boot" target="_blank" rel="noopener noreferrer" class="help-resource-item__link" th:text="#{help.resource.dev.link}">Docs</a>
                         </div>
@@ -130,7 +131,7 @@
                         <div class="help-resource-item__icon help-resource-item__icon--green"><svg class="lc"><use href="#i-shield"/></svg></div>
                         <div class="help-resource-item__content">
                             <h3 class="help-resource-item__title" th:text="#{help.resource.status.title}">Status</h3>
-                            <p class="help-resource-item__desc" th:text="#{help.resource.status.desc}">
+                            <p class="help-resource-item__desc hidden md:block" th:text="#{help.resource.status.desc}">
                             </p>
                             <a href="https://www.githubstatus.com/" target="_blank" rel="noopener noreferrer" class="help-resource-item__link" th:text="#{help.resource.status.link}">View Status</a>
                         </div>
@@ -140,10 +141,10 @@
 
             <section class="help-resources-card" id="support-info">
                 <h2 class="help-resources-card__title" th:text="#{help.kb.title}">Knowledge Base Results</h2>
-                <p class="help-resource-item__desc" th:if="${helpQuery != null and !helpQuery.isBlank()}"
+                <p class="help-resource-item__desc hidden md:block" th:if="${helpQuery != null and !helpQuery.isBlank()}"
                    th:text="#{help.kb.showingQuote(${helpQuery})}">
                 </p>
-                <p class="help-resource-item__desc" th:if="${helpQuery == null or helpQuery.isBlank()}"
+                <p class="help-resource-item__desc hidden md:block" th:if="${helpQuery == null or helpQuery.isBlank()}"
                    th:text="#{help.kb.browseTopics}">
                 </p>
 
@@ -152,7 +153,7 @@
                         <div class="help-resource-item__icon help-resource-item__icon--blue"><svg class="lc"><use href="#i-help"/></svg></div>
                         <div class="help-resource-item__content">
                             <h3 class="help-resource-item__title" th:text="${article.title}">Topic Title</h3>
-                            <p class="help-resource-item__desc" th:text="${article.description}">
+                            <p class="help-resource-item__desc hidden md:block" th:text="${article.description}">
                                 Topic description
                             </p>
                             <span class="help-resource-item__link" aria-disabled="true" th:text="#{help.topic.infoBadge}">Info</span>
@@ -165,7 +166,7 @@
                         <div class="help-resource-item__icon help-resource-item__icon--red"><svg class="lc"><use href="#i-alert"/></svg></div>
                         <div class="help-resource-item__content">
                             <h3 class="help-resource-item__title" th:text="#{help.noTopics.title}">None</h3>
-                            <p class="help-resource-item__desc" th:text="#{help.noTopics.desc}">
+                            <p class="help-resource-item__desc hidden md:block" th:text="#{help.noTopics.desc}">
                             </p>
                             <span class="help-resource-item__link" aria-disabled="true" th:text="#{help.noTopics.none}">None</span>
                         </div>
@@ -175,7 +176,7 @@
 
             <section class="help-resources-card" id="privacy-terms">
                 <h2 class="help-resources-card__title" th:text="#{help.mvp.title}">Privacy</h2>
-                <p class="help-resource-item__desc" style="white-space: pre-line;" th:text="#{help.mvp.body}">
+                <p class="help-resource-item__desc hidden md:block" style="white-space: pre-line;" th:text="#{help.mvp.body}">
                 </p>
             </section>
 

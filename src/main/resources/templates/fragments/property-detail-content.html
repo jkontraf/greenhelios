@@ -86,7 +86,7 @@
           </dd>
         </div>
 
-        <div class="property-detail-dl__row" th:if="${detailProperty.bookingDateRangeComplete}">
+        <div class="property-detail-dl__row hidden md:grid" th:if="${detailProperty.bookingDateRangeComplete}">
           <dt th:text="#{properties.detail.label.days}">Days</dt>
           <dd th:text="#{properties.detail.daysDisplay(${detailProperty.bookingDayCount})}">5 days</dd>
         </div>

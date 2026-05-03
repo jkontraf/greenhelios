@@ -14,6 +14,7 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+  <th:block th:replace="~{fragments/tailwind-responsive :: utilities}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -23,12 +24,12 @@
   <div class="app-main">
     <div th:replace="~{fragments/topbar :: topbar(#{dashboard.metaTitle}, '')}"></div>
 
-    <main class="dashboard-overview-page">
+    <main class="dashboard-overview-page w-full max-w-none min-w-0">
 
       <section class="page-head">
         <div>
           <h1 class="page-head__title" th:text="#{dashboard.title.financialOverview}">Financial Overview</h1>
-          <p class="page-head__subtitle" th:text="#{dashboard.sub.financialOverview}">
+          <p class="page-head__subtitle hidden sm:block" th:text="#{dashboard.sub.financialOverview}">
             Track your property revenue and expenses in real-time.
           </p>
         </div>
@@ -136,7 +137,7 @@
           </div>
           <div class="stat-card__label" th:text="#{dashboard.stat.totalIncome}">Total Income</div>
           <div class="stat-card__value" th:text="${dashboardTotalIncome}">€24,500.00</div>
-          <div class="stat-card__meta" th:text="${dashboardRangeLabel}">Last 30 days</div>
+          <div class="stat-card__meta hidden md:block" th:text="${dashboardRangeLabel}">Last 30 days</div>
         </article>
 
         <article class="stat-card">
@@ -145,7 +146,7 @@
           </div>
           <div class="stat-card__label" th:text="#{dashboard.stat.totalExpenses}">Total Expenses</div>
           <div class="stat-card__value" th:text="${dashboardTotalExpenses}">€4,250.00</div>
-          <div class="stat-card__meta" th:text="${dashboardRangeLabel}">Last 30 days</div>
+          <div class="stat-card__meta hidden md:block" th:text="${dashboardRangeLabel}">Last 30 days</div>
         </article>
 
         <article class="stat-card">
@@ -154,14 +155,14 @@
           </div>
           <div class="stat-card__label" th:text="#{dashboard.stat.netProfit}">Net Profit</div>
           <div class="stat-card__value" th:text="${dashboardNetBalance}">€20,250.00</div>
-          <div class="stat-card__meta" th:text="#{dashboard.stat.netProfitMeta}">Income minus expenses</div>
+          <div class="stat-card__meta hidden md:block" th:text="#{dashboard.stat.netProfitMeta}">Income minus expenses</div>
         </article>
       </section>
 
       <section class="charts-grid">
         <article class="panel-card">
           <div class="panel-card__title" th:text="#{dashboard.panel.expenseTitle}">Expense Breakdown</div>
-          <div class="panel-card__subtitle" style="margin-top: 4px;" th:text="#{dashboard.panel.expenseSubtitle}">
+          <div class="panel-card__subtitle hidden md:block" style="margin-top: 4px;" th:text="#{dashboard.panel.expenseSubtitle}">
             Distribution of operational costs
           </div>
 
@@ -213,7 +214,7 @@
         <div class="table-head">
           <div>
             <h3 class="table-head__title" th:text="#{dashboard.table.recentTitle}">Recent Transactions</h3>
-            <p class="table-head__subtitle" th:text="#{dashboard.table.recentSubtitle}">
+            <p class="table-head__subtitle hidden md:block" th:text="#{dashboard.table.recentSubtitle}">
               Latest 5 financial activities across all properties
             </p>
           </div>
@@ -243,7 +244,7 @@
             <tr th:each="tx : ${dashboardRecentTransactions}">
               <td>
                 <div class="reports-table-main" th:text="${tx.description}">Booking Payout #8832</div>
-                <div class="reports-table-sub">
+                <div class="reports-table-sub hidden sm:block">
                   <span th:if="${tx.type == 'INCOME'}" th:text="#{dashboard.tx.typeIncome}">Income transaction</span>
                   <span th:if="${tx.type != 'INCOME'}" th:text="#{dashboard.tx.typeExpense}">Expense transaction</span>
                 </div>

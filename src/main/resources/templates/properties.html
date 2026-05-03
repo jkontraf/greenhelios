@@ -14,6 +14,7 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+  <th:block th:replace="~{fragments/tailwind-responsive :: utilities}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -119,7 +120,7 @@
           <div class="properties-mini-card__value"
                id="propertiesKpiPortfolioRevenue"
                th:text="${@moneyFormatting.formatEur(propertiesPortfolioBookingTotal)}">€0.00</div>
-          <div class="properties-mini-card__meta"
+          <div class="properties-mini-card__meta hidden md:block"
                th:if="${totalProperties > 0}"
                th:text="#{properties.kpi.revenueSub}">Sum of booking totals</div>
           <div class="properties-mini-card__icon properties-mini-card__icon--purple">
@@ -214,7 +215,7 @@
                          th:text="#{properties.booking.range(${#temporals.format(property.dateFrom, 'dd/MM/yyyy')}, ${#temporals.format(property.dateTo, 'dd/MM/yyyy')})}">
                       Booked: 12/05/2026 – 17/05/2026
                     </div>
-                    <div class="property-row-card__booking-days"
+                    <div class="property-row-card__booking-days hidden md:block"
                          th:text="#{properties.booking.days(${property.bookingDayCount})}">5 days</div>
                     <div th:if="${property.dailyRatePositive}"
                          class="property-row-card__booking-total"
@@ -282,7 +283,7 @@
       </section>
 
       <section class="reports-pagination properties-pagination-v2" th:if="${totalPages > 1}">
-        <div class="reports-pagination__info"
+        <div class="reports-pagination__info hidden sm:block"
              th:text="${propertiesPaginationText}">
           Showing 3 properties on page 1 of 2
         </div>

@@ -14,6 +14,7 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+  <th:block th:replace="~{fragments/tailwind-responsive :: utilities}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -36,7 +37,7 @@
 
       <section class="settings-intro">
         <h1 class="page-head__title" th:text="#{settings.intro.emailTitle}">Email Preferences</h1>
-        <p class="page-head__subtitle" th:text="#{settings.intro.emailSub}">
+        <p class="page-head__subtitle hidden sm:block" th:text="#{settings.intro.emailSub}">
           Get notified via email about what's happening when you're offline.
         </p>
       </section>
@@ -48,7 +49,7 @@
           <div class="settings-card__icon settings-card__icon--blue"><svg class="lc"><use href="#i-mail"/></svg></div>
           <div>
             <h3 class="settings-card__title" th:text="#{settings.emailCardTitle}">Email Notifications</h3>
-            <p class="settings-card__desc" th:text="#{settings.emailCardDesc}">
+            <p class="settings-card__desc hidden md:block" th:text="#{settings.emailCardDesc}">
               Get emails to find out what's going on when you're not online.
             </p>
           </div>
@@ -60,7 +61,7 @@
               <span th:text="#{settings.updatesTitle}">Product Updates</span>
               <span class="settings-badge" th:text="#{settings.updatesBadge}">NEW</span>
             </div>
-            <div class="settings-row__desc" th:text="#{settings.updatesDesc}">
+            <div class="settings-row__desc hidden md:block" th:text="#{settings.updatesDesc}">
               Receive emails about new features, improvements, and product roadmap updates.
             </div>
           </div>
@@ -76,7 +77,7 @@
         <div class="settings-row">
           <div class="settings-row__content">
             <div class="settings-row__title" th:text="#{settings.securityAlerts}">Security Alerts</div>
-            <div class="settings-row__desc" th:text="#{settings.securityAlertsDesc}">
+            <div class="settings-row__desc hidden md:block" th:text="#{settings.securityAlertsDesc}">
               Get notified immediately about suspicious activity or login attempts on your account.
             </div>
           </div>
@@ -92,7 +93,7 @@
         <div class="settings-row">
           <div class="settings-row__content">
             <div class="settings-row__title" th:text="#{settings.billing}">Billing Reports</div>
-            <div class="settings-row__desc" th:text="#{settings.billingDesc}">
+            <div class="settings-row__desc hidden md:block" th:text="#{settings.billingDesc}">
               Receive monthly invoices, usage summaries, and payment confirmations.
             </div>
           </div>
@@ -108,7 +109,7 @@
         <div class="settings-row">
           <div class="settings-row__content">
             <div class="settings-row__title" th:text="#{settings.taskReminder}">Task Reminders</div>
-            <div class="settings-row__desc" th:text="#{settings.taskReminderDesc}">
+            <div class="settings-row__desc hidden md:block" th:text="#{settings.taskReminderDesc}">
               Daily digest of pending tasks and approval requests.
             </div>
           </div>
@@ -124,7 +125,7 @@
         <div class="settings-row settings-row--select">
           <div class="settings-row__content">
             <div class="settings-row__title" th:text="#{settings.languagePreference}">Language</div>
-            <div class="settings-row__desc" th:text="#{settings.languagePreferenceDesc}">
+            <div class="settings-row__desc hidden md:block" th:text="#{settings.languagePreferenceDesc}">
               Receive all email communications in your preferred language.
             </div>
           </div>
@@ -141,7 +142,7 @@
 
       <section class="settings-intro settings-intro--second">
         <h2 class="settings-section-title" th:text="#{settings.push.introTitle}">Push Notifications</h2>
-        <p class="page-head__subtitle" th:text="#{settings.push.introSub}">
+        <p class="page-head__subtitle hidden sm:block" th:text="#{settings.push.introSub}">
           Stay updated in real-time on your mobile device or browser.
         </p>
       </section>
@@ -153,7 +154,7 @@
           <div class="settings-card__icon settings-card__icon--purple"><svg class="lc"><use href="#i-bell"/></svg></div>
           <div>
             <h3 class="settings-card__title" th:text="#{settings.pushCardTitle}">Push Notifications</h3>
-            <p class="settings-card__desc" th:text="#{settings.pushCardDesc}">
+            <p class="settings-card__desc hidden md:block" th:text="#{settings.pushCardDesc}">
               Receive notifications on your mobile device and desktop browser.
             </p>
           </div>
@@ -162,7 +163,7 @@
         <div class="settings-row">
           <div class="settings-row__content">
             <div class="settings-row__title" th:text="#{settings.push.dm}">Direct Messages</div>
-            <div class="settings-row__desc" th:text="#{settings.push.dmDesc}">
+            <div class="settings-row__desc hidden md:block" th:text="#{settings.push.dmDesc}">
               Notify me when I receive a direct message from a team member.
             </div>
           </div>
@@ -178,7 +179,7 @@
         <div class="settings-row">
           <div class="settings-row__content">
             <div class="settings-row__title" th:text="#{settings.push.mentions}">Mentions</div>
-            <div class="settings-row__desc" th:text="#{settings.push.mentionsDesc}">
+            <div class="settings-row__desc hidden md:block" th:text="#{settings.push.mentionsDesc}">
               Notify me when someone mentions me in a comment or report.
             </div>
           </div>

@@ -14,6 +14,7 @@
   />
 
   <link rel="stylesheet" th:href="@{/dashboard.css}" href="/static/dashboard.css" />
+  <th:block th:replace="~{fragments/tailwind-responsive :: utilities}"/>
 </head>
 <body>
 <div th:replace="~{fragments/icons :: icon-sprite}"></div>
@@ -159,7 +160,7 @@
       <section class="charts-grid reports-charts-grid">
         <article class="panel-card">
           <div class="panel-card__title" th:text="#{reports.panel.expenseTitle}">Expense Breakdown</div>
-          <div class="panel-card__subtitle" style="margin-top: 4px;" th:text="#{reports.panel.expenseSubtitle}">
+          <div class="panel-card__subtitle hidden md:block" style="margin-top: 4px;" th:text="#{reports.panel.expenseSubtitle}">
             Distribution of operational costs
           </div>
 
@@ -214,7 +215,7 @@
         <div class="table-head reports-table-head">
           <div>
             <h3 class="table-head__title" th:text="#{reports.table.recentTitle}">Recent Expenses</h3>
-            <p class="table-head__subtitle" th:text="#{reports.table.recentSubtitle}">Latest expense records</p>
+            <p class="table-head__subtitle hidden md:block" th:text="#{reports.table.recentSubtitle}">Latest expense records</p>
           </div>
 
           <form class="reports-table-tools" th:action="@{/reports}" method="get">
@@ -300,7 +301,7 @@
               <td th:text="${tx.date != null ? #temporals.format(tx.date, 'MMM dd, yyyy') : '-'}">Mar 15, 2024</td>
               <td>
                 <div class="reports-table-main" th:text="${tx.description}">Cleaning supplies</div>
-                <div class="reports-table-sub" th:text="#{reports.table.expenseRecordedSubtitle}">Expense record</div>
+                <div class="reports-table-sub hidden sm:block" th:text="#{reports.table.expenseRecordedSubtitle}">Expense record</div>
               </td>
               <td th:text="${tx.propertyTitle}">Athens Central Apt</td>
               <td>
@@ -327,7 +328,7 @@
         </div>
 
         <div class="reports-pagination">
-          <div class="reports-pagination__info" id="reportsExpensePaginationInfo" th:text="${reportsPaginationText}">
+          <div class="reports-pagination__info hidden sm:block" id="reportsExpensePaginationInfo" th:text="${reportsPaginationText}">
             Showing 1 to 5 of 142 transactions
           </div>
         </div>
@@ -353,7 +354,7 @@
     <div class="property-modal__header">
       <div>
         <h3 th:text="#{reports.modal.addTitle}">Add Transaction</h3>
-        <div class="property-modal__header-sub" th:text="#{reports.modal.subtitle}">Subtitle</div>
+        <div class="property-modal__header-sub hidden md:block" th:text="#{reports.modal.subtitle}">Subtitle</div>
       </div>
       <button class="property-modal__close"
               id="closeTransactionModalBtn"
@@ -417,8 +418,8 @@
                   required
                   th:data-server-value="${transactionForm != null ? transactionForm.category() : ''}">
           </select>
-          <div id="incomeModeHints"
-               class="mt-2"
+            <div id="incomeModeHints"
+               class="mt-2 hidden md:block"
                th:hidden="${transactionForm != null && transactionForm.type() != null && #strings.equalsIgnoreCase(transactionForm.type(), 'EXPENSE')}">
             <p class="text-muted small mb-2 mb-md-2" th:text="#{reports.modal.bookingIncomeHint}">Booking hint</p>
             <p class="text-muted small mb-0" th:text="#{reports.modal.manualOtherIncomeHint}">Other income hint</p>
