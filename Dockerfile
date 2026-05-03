@@ -11,8 +11,6 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-RUN mkdir -p /var/app/uploads/profile-photos \
-    && chown -R appuser:appgroup /var/app
 
 COPY --from=build /app/target/test02-0.0.1-SNAPSHOT.jar app.jar
 RUN chown appuser:appgroup app.jar

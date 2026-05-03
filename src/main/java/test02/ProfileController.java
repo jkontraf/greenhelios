@@ -136,6 +136,9 @@ public class ProfileController {
             if (ProfilePhotoUploadErrors.UNREADABLE_IMAGE.equals(message)) {
                 return messageSource.getMessage("profile.photo.error.unreadable", null, locale);
             }
+            if (ProfilePhotoUploadErrors.FILE_TOO_LARGE.equals(message)) {
+                return messageSource.getMessage("profile.photo.error.fileTooLarge", null, locale);
+            }
         }
         if (ex instanceof IOException) {
             return messageSource.getMessage("profile.photo.error.io", null, locale);

@@ -9,8 +9,6 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import test02.model.Notification;
 import test02.model.Property;
@@ -20,6 +18,7 @@ import test02.repository.ExpenseRepository;
 import test02.repository.IncomeRepository;
 import test02.repository.NotificationRepository;
 import test02.repository.PropertyRepository;
+import test02.repository.UserProfilePhotoRepository;
 import test02.repository.UserRepository;
 import test02.service.ProfilePhotoService;
 
@@ -28,12 +27,9 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -57,21 +53,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class WebFlowIntegrationTest {
 
-    private static final Path PROFILE_UPLOAD_TMP_DIR;
-
-    static {
-        try {
-            PROFILE_UPLOAD_TMP_DIR = Files.createTempDirectory("test02-profile-photo");
-        } catch (IOException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    @DynamicPropertySource
-    static void registerProfileUploadDir(DynamicPropertyRegistry registry) {
-        registry.add("app.uploads.dir", () -> PROFILE_UPLOAD_TMP_DIR.toAbsolutePath().toString());
-    }
-
     @Autowired
     private MockMvc mockMvc;
 
@@ -93,9 +74,11 @@ class WebFlowIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private UserProfilePhotoRepository userProfilePhotoRepository;
+
     @BeforeEach
-    void cleanState() throws IOException {
-        purgeDirectory(PROFILE_UPLOAD_TMP_DIR);
+    void cleanState() {
         notificationRepository.deleteAll();
         incomeRepository.deleteAll();
         expenseRepository.deleteAll();
@@ -763,20 +746,6 @@ class WebFlowIntegrationTest {
                 .andExpect(view().name("register"));
     }
 
-    private static void purgeDirectory(Path dir) throws IOException {
-        if (!Files.isDirectory(dir)) {
-            return;
-        }
-        try (Stream<Path> list = Files.list(dir)) {
-            list.forEach(p -> {
-                try {
-                    Files.deleteIfExists(p);
-                } catch (IOException ignored) {
-                }
-            });
-        }
-    }
-
     private static byte[] integrationPngBytes(int w, int h) throws IOException {
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -787,7 +756,7 @@ class WebFlowIntegrationTest {
     @Test
     @WithMockUser(username = "profile-photo-dim@test.local", roles = {"ADMIN"})
     void profilePhotoRejectsDimensionsAboveMaximum() throws Exception {
-        userRepository.save(new User("profile-photo-dim@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        User u = userRepository.save(new User("profile-photo-dim@test.local", passwordEncoder.encode("x"), "ADMIN", true));
         byte[] tooBig = integrationPngBytes(401, 200);
 
         mockMvc.perform(multipart("/profile/photo")
@@ -797,9 +766,7 @@ class WebFlowIntegrationTest {
                 .andExpect(redirectedUrl("/profile"))
                 .andExpect(flash().attributeExists("profileErrorMessage"));
 
-        try (Stream<Path> list = Files.list(PROFILE_UPLOAD_TMP_DIR)) {
-            assertThat(list.findAny()).isEmpty();
-        }
+        assertThat(userProfilePhotoRepository.findById(u.getId())).isEmpty();
     }
 
     @Test
@@ -815,14 +782,29 @@ class WebFlowIntegrationTest {
                 .andExpect(redirectedUrl("/profile"))
                 .andExpect(flash().attributeExists("profileSuccessMessage"));
 
-        Path expected = PROFILE_UPLOAD_TMP_DIR.resolve("user-" + user.getId() + ".png");
-        assertThat(Files.exists(expected)).isTrue();
+        assertThat(userProfilePhotoRepository.findById(user.getId()))
+                .isPresent()
+                .hasValueSatisfying(row -> {
+                    assertThat(row.getContentType()).isEqualTo("image/png");
+                    assertThat(row.getData()).isEqualTo(ok);
+                    assertThat(row.getFileName()).isEqualTo("ok.png");
+                });
+
+        mockMvc.perform(get("/profile/photo"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"))
+                .andExpect(content().bytes(ok));
+
+        mockMvc.perform(get("/users/{id}/profile-photo", user.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"))
+                .andExpect(content().bytes(ok));
     }
 
     @Test
     @WithMockUser(username = "profile-photo-badbytes@test.local", roles = {"ADMIN"})
     void profilePhotoRejectsUnreadablePayload() throws Exception {
-        userRepository.save(new User("profile-photo-badbytes@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        User u = userRepository.save(new User("profile-photo-badbytes@test.local", passwordEncoder.encode("x"), "ADMIN", true));
 
         mockMvc.perform(multipart("/profile/photo")
                         .file(new MockMultipartFile("profilePhoto", "broken.jpg", "image/jpeg",
@@ -831,5 +813,18 @@ class WebFlowIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/profile"))
                 .andExpect(flash().attributeExists("profileErrorMessage"));
+
+        assertThat(userProfilePhotoRepository.findById(u.getId())).isEmpty();
+    }
+
+    @Test
+    @WithMockUser(username = "profile-photo-cross@test.local", roles = {"ADMIN"})
+    void profilePhotoServingForbiddenForOtherUserId() throws Exception {
+        User self = userRepository.save(new User("profile-photo-cross@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        User other = userRepository.save(new User("profile-photo-other@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        assertThat(self.getId()).isNotEqualTo(other.getId());
+
+        mockMvc.perform(get("/users/{id}/profile-photo", other.getId()))
+                .andExpect(status().isForbidden());
     }
 }

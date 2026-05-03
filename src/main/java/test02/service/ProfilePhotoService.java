@@ -2,16 +2,16 @@ package test02.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import test02.model.User;
+import test02.model.UserProfilePhoto;
+import test02.repository.UserProfilePhotoRepository;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -22,34 +22,40 @@ public class ProfilePhotoService {
     /** Maximum width and height in pixels (inclusive). */
     public static final int MAX_SIDE_PX = 400;
 
-    private static final List<String> ALLOWED_EXTENSIONS = List.of("jpg", "jpeg", "png", "webp");
+    /** Upper bound on upload size (bytes) before dimension checks. */
+    public static final long MAX_FILE_BYTES = 768 * 1024;
+
     private static final Set<String> ALLOWED_STORAGE_EXT = Set.of("jpg", "png", "webp");
 
-    private final Path uploadDir;
+    private final UserProfilePhotoRepository profilePhotoRepository;
     private final String configuredAdminUsername;
     private final String adminDefaultAvatarUrl;
 
     public ProfilePhotoService(
-            @Value("${app.uploads.dir:uploads/profile-photos}") String uploadDir,
+            UserProfilePhotoRepository profilePhotoRepository,
             @Value("${app.security.admin.username:}") String adminUsername,
             @Value("${app.admin.default-avatar:/images/admin-avatar.png}") String adminDefaultAvatarUrl) {
-        this.uploadDir = Path.of(uploadDir);
+        this.profilePhotoRepository = profilePhotoRepository;
         this.configuredAdminUsername = adminUsername == null ? "" : adminUsername.trim();
         this.adminDefaultAvatarUrl = adminDefaultAvatarUrl == null || adminDefaultAvatarUrl.isBlank()
                 ? "/images/admin-avatar.png"
                 : adminDefaultAvatarUrl.trim();
     }
 
+    /**
+     * URL for the profile image shown in the UI: DB-backed upload with cache-busting query param,
+     * or the bundled default avatar for the configured admin account when no upload exists.
+     */
     public Optional<String> findProfilePhotoUrl(User user) {
         if (user == null || user.getId() == null) {
             return Optional.empty();
         }
 
-        for (String extension : ALLOWED_EXTENSIONS) {
-            Path candidate = uploadDir.resolve(fileName(user.getId(), extension));
-            if (Files.exists(candidate)) {
-                return Optional.of("/profile-uploads/" + candidate.getFileName());
-            }
+        Optional<String> dbUrl = profilePhotoRepository
+                .findUpdatedAtForUser(user.getId())
+                .map(ts -> "/profile/photo?v=" + ts.toEpochMilli());
+        if (dbUrl.isPresent()) {
+            return dbUrl;
         }
 
         if (!configuredAdminUsername.isEmpty()
@@ -61,6 +67,16 @@ public class ProfilePhotoService {
         return Optional.empty();
     }
 
+    /** Binary payload for authenticated image endpoints (never the default bundled avatar path). */
+    @Transactional(readOnly = true)
+    public Optional<StoredProfilePhoto> loadUploadedPhoto(Long userId) {
+        if (userId == null) {
+            return Optional.empty();
+        }
+        return profilePhotoRepository.findById(userId).map(StoredProfilePhoto::fromEntity);
+    }
+
+    @Transactional
     public void saveProfilePhoto(User user, MultipartFile file) throws IOException {
         if (user == null || user.getId() == null) {
             throw new IllegalStateException("Authenticated user is missing an id");
@@ -69,18 +85,48 @@ public class ProfilePhotoService {
             throw new IllegalArgumentException(ProfilePhotoUploadErrors.NO_FILE);
         }
 
-        String storageExtension = resolveStorageExtension(file);
+        long declaredSize = file.getSize();
+        if (declaredSize > MAX_FILE_BYTES) {
+            throw new IllegalArgumentException(ProfilePhotoUploadErrors.FILE_TOO_LARGE);
+        }
+
+        String normalizedContentType = resolveStorageExtension(file);
+        String mimeForStorage = mimeForStoredFormat(normalizedContentType);
         byte[] bytes = file.getBytes();
+        if (bytes.length > MAX_FILE_BYTES) {
+            throw new IllegalArgumentException(ProfilePhotoUploadErrors.FILE_TOO_LARGE);
+        }
         validatePixelDimensions(bytes);
 
-        Files.createDirectories(uploadDir);
-        deleteExistingPhotos(user.getId());
-        Path target = uploadDir.resolve(fileName(user.getId(), storageExtension));
-        Files.write(target, bytes);
+        String safeName = sanitizedOriginalFilename(file.getOriginalFilename(), normalizedContentType);
+
+        UserProfilePhoto entity = profilePhotoRepository.findById(user.getId()).orElse(new UserProfilePhoto());
+        entity.setUserId(user.getId());
+        entity.setFileName(safeName);
+        entity.setContentType(mimeForStorage);
+        entity.setData(bytes);
+        profilePhotoRepository.save(entity);
     }
 
-    public Path uploadDirectory() {
-        return uploadDir.toAbsolutePath().normalize();
+    private static String mimeForStoredFormat(String storageExtension) {
+        return switch (storageExtension) {
+            case "jpg" -> "image/jpeg";
+            case "png" -> "image/png";
+            case "webp" -> "image/webp";
+            default -> throw new IllegalStateException(storageExtension);
+        };
+    }
+
+    private static String sanitizedOriginalFilename(String originalFilename, String storageExtension) {
+        if (originalFilename == null || originalFilename.isBlank()) {
+            return "profile." + storageExtension;
+        }
+        String base = originalFilename.trim();
+        if (base.length() > 220) {
+            base = base.substring(base.length() - 220);
+        }
+        base = base.replaceAll("[\\\\/:*?\"<>|%\\x00-\\x1f]", "_");
+        return base.toLowerCase(Locale.ROOT);
     }
 
     private static void validatePixelDimensions(byte[] bytes) throws IOException {
@@ -96,6 +142,9 @@ public class ProfilePhotoService {
         }
     }
 
+    /**
+     * Validates MIME / filename and returns the normalized on-disk/storage extension ({@code jpg}, {@code png}, {@code webp}).
+     */
     private static String resolveStorageExtension(MultipartFile file) {
         String mime = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT).trim();
         String fromMime = extensionFromMime(mime);
@@ -145,13 +194,9 @@ public class ProfilePhotoService {
         return ext;
     }
 
-    private void deleteExistingPhotos(Long userId) throws IOException {
-        for (String extension : ALLOWED_EXTENSIONS) {
-            Files.deleteIfExists(uploadDir.resolve(fileName(userId, extension)));
+    public record StoredProfilePhoto(byte[] data, String contentType, java.time.Instant updatedAt) {
+        static StoredProfilePhoto fromEntity(UserProfilePhoto e) {
+            return new StoredProfilePhoto(e.getData(), e.getContentType(), e.getUpdatedAt());
         }
-    }
-
-    private String fileName(Long userId, String extension) {
-        return "user-" + userId + "." + extension;
     }
 }
