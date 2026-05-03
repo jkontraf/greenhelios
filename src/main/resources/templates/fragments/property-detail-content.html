@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="panel">
+  <div th:if="${detailProperty == null}"
+       class="property-detail-sheet property-detail-sheet--empty"
+       role="alert">
+    <p class="property-detail-sheet__muted mb-0" th:text="#{properties.detail.notFound}">
+      We could not load this property.
+    </p>
+  </div>
+
+  <div th:if="${detailProperty != null}"
+       class="property-detail-sheet"
+       th:object="${detailProperty}">
+
+    <div class="property-detail-sheet__hero">
+      <div class="property-detail-sheet__badge property-row-card__badge"
+           th:classappend="'property-row-card__badge--' + *{statusBadgeClass}"
+           th:switch="*{status}">
+        <span th:case="'Vacant'" th:text="#{properties.status.available}">Available now</span>
+        <span th:case="'Maintenance'" th:text="#{properties.status.maintScheduled}">Maintenance scheduled</span>
+        <span th:case="'Occupied'" th:text="#{properties.status.occupiedStatus}">Occupied</span>
+        <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
+      </div>
+      <div class="property-detail-sheet__image property-row-card__image"
+           th:classappend="' ' + *{imageClass}"
+           aria-hidden="true"></div>
+    </div>
+
+    <h4 class="property-detail-sheet__title" th:text="*{title}">Title</h4>
+
+    <p class="property-detail-sheet__location">
+      <svg class="lc" aria-hidden="true"><use href="#i-pin"/></svg>
+      <span th:text="*{location}">Location</span>
+    </p>
+
+    <dl class="property-detail-dl">
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.status}">Status</dt>
+        <dd th:switch="*{status}">
+          <span th:case="'Vacant'" th:text="#{properties.status.available}">Available now</span>
+          <span th:case="'Maintenance'" th:text="#{properties.status.maintScheduled}">Maintenance scheduled</span>
+          <span th:case="'Occupied'" th:text="#{properties.status.occupiedStatus}">Occupied</span>
+          <span th:case="*" th:text="#{properties.status.unknown}">Unknown</span>
+        </dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.category}">Category</dt>
+        <dd>
+          <th:block th:switch="*{category}">
+            <span th:case="'Residential'" th:text="#{properties.residential}">Residential</span>
+            <span th:case="'Commercial'" th:text="#{properties.commercial}">Commercial</span>
+            <span th:case="'Hospitality'" th:text="#{properties.hospitality}">Hospitality</span>
+            <span th:case="*" th:text="*{category}">—</span>
+          </th:block>
+        </dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.area}">Size / area</dt>
+        <dd th:text="*{area}">—</dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.energy}">Energy class</dt>
+        <dd th:text="*{energyClass}">A</dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.booking}">Booking</dt>
+        <dd class="property-detail-dl__dd--multi">
+          <th:block th:if="${!detailProperty.bookingDateRangeComplete}">
+            <span th:text="#{properties.booking.noDates}">No booking dates</span>
+          </th:block>
+          <th:block th:if="${detailProperty.bookingDateRangeComplete}">
+            <div th:text="#{properties.booking.range(${#temporals.format(detailProperty.dateFrom, 'dd/MM/yyyy')}, ${#temporals.format(detailProperty.dateTo, 'dd/MM/yyyy')})}">
+              Dates
+            </div>
+          </th:block>
+        </dd>
+      </div>
+
+      <div class="property-detail-dl__row" th:if="${detailProperty.bookingDateRangeComplete}">
+        <dt th:text="#{properties.detail.label.days}">Days</dt>
+        <dd th:text="#{properties.detail.daysDisplay(${detailProperty.bookingDayCount})}">5 days</dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.bookingTotal}">Booking total</dt>
+        <dd class="property-detail-dl__dd--accent">
+          <th:block th:if="${!detailProperty.bookingDateRangeComplete}">
+            <span th:text="#{properties.booking.noDates}">—</span>
+          </th:block>
+          <th:block th:if="${detailProperty.bookingDateRangeComplete}">
+            <th:block th:if="${detailProperty.dailyRatePositive}"
+                      th:text="${@moneyFormatting.formatEur(detailProperty.bookingTotal)}">
+              €0.00
+            </th:block>
+            <th:block th:if="${!detailProperty.dailyRatePositive}">
+              <span th:text="#{properties.booking.noAmount}">No amount available</span>
+            </th:block>
+          </th:block>
+        </dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.beds}">Beds</dt>
+        <dd th:text="*{bedrooms}">2</dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.baths}">Baths</dt>
+        <dd th:text="*{bathrooms}">1</dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.occupants}">Occupants</dt>
+        <dd th:text="*{occupants}">2</dd>
+      </div>
+
+      <div class="property-detail-dl__row">
+        <dt th:text="#{properties.detail.label.description}">Description</dt>
+        <dd class="property-detail-dl__dd--muted" th:text="#{properties.detail.descriptionNone}">
+          No description saved.
+        </dd>
+      </div>
+    </dl>
+
+    <div class="property-detail-sheet__actions">
+      <button type="button"
+              class="btn btn-outline-dark property-detail-close-btn"
+              th:text="#{properties.detail.close}">
+        Close
+      </button>
+      <a class="btn btn-primary"
+         th:href="@{/properties/edit/{id}(id=${detailProperty.id}, page=${detailPage})}"
+         th:text="#{properties.manage}">
+        Manage
+      </a>
+    </div>
+  </div>
+</th:block>
+</body>
+</html>

@@ -84,6 +84,18 @@ public class PropertiesController {
         return "properties";
     }
 
+    @GetMapping("/properties/details/{id}")
+    public String propertyDetailPanel(@PathVariable Long id,
+                                      @RequestParam(defaultValue = "0") int page,
+                                      Model model,
+                                      Principal principal) {
+        User user = currentUserService.resolveAuthenticatedUser(principal);
+        Property detailProperty = propertyService.findById(id, user.getId()).orElse(null);
+        model.addAttribute("detailProperty", detailProperty);
+        model.addAttribute("detailPage", page);
+        return "fragments/property-detail-content :: panel";
+    }
+
     @PostMapping("/properties/add")
     public String addProperty(
             @Valid @ModelAttribute("newProperty") Property property,

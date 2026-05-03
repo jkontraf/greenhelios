@@ -323,6 +323,43 @@ class WebFlowIntegrationTest {
     }
 
     @Test
+    void propertyDetailsFragmentRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/properties/details/1"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    @WithMockUser(username = "detail-owner@test.local", roles = {"ADMIN"})
+    void propertyDetailsFragmentReturnsReadOnlySummaryForOwner() throws Exception {
+        User user = userRepository.save(new User("detail-owner@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Detail Test Villa", "Athens St 1", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("70"), "A", 2, 1, 2, "property-card__image--one", user
+        ));
+
+        mockMvc.perform(get("/properties/details/" + property.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Detail Test Villa")))
+                .andExpect(content().string(containsString("property-detail-sheet")));
+    }
+
+    @Test
+    @WithMockUser(username = "detail-other@test.local", roles = {"ADMIN"})
+    void propertyDetailsFragmentNotFoundWhenPropertyBelongsToAnotherUser() throws Exception {
+        User owner = userRepository.save(new User("detail-real@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        userRepository.save(new User("detail-other@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Secret Villa", "Patras", "Residential",
+                "80 sqm", "Occupied", new BigDecimal("100"), "B", 2, 1, 2, "property-card__image--one", owner
+        ));
+
+        mockMvc.perform(get("/properties/details/" + property.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("property-detail-sheet--empty")));
+    }
+
+    @Test
     @WithMockUser(username = "owner-a@test.local", roles = {"ADMIN"})
     void propertiesPageShowsOnlyAuthenticatedUsersProperties() throws Exception {
         User ownerA = userRepository.save(new User("owner-a@test.local", passwordEncoder.encode("x"), "ADMIN", true));

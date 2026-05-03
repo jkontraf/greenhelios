@@ -270,11 +270,12 @@
               </div>
 
               <div class="property-row-card__actions">
-                <a class="btn btn-sm btn-outline-dark"
-                   th:href="@{/properties/edit/{id}(id=${property.id}, page=${currentPage})}"
-                   th:text="#{properties.details}">
+                <button type="button"
+                        class="btn btn-sm btn-outline-dark property-detail-open"
+                        th:attr="data-property-id=${property.id}"
+                        th:text="#{properties.details}">
                   Details
-                </a>
+                </button>
 
                 <a class="btn btn-sm btn-primary"
                    th:href="@{/properties/edit/{id}(id=${property.id}, page=${currentPage})}"
@@ -491,6 +492,37 @@
   </div>
 </div>
 
+<!-- Property summary — Details opens fetch-loaded fragment only -->
+<div class="property-modal property-modal--detail"
+     id="propertyDetailModal"
+     hidden
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="propertyDetailTitle">
+  <button type="button"
+          class="property-modal__backdrop property-modal__backdrop--dismiss"
+          id="propertyDetailBackdrop"
+          tabindex="-1"
+          th:attr="aria-label=#{properties.detail.closeAria}"></button>
+
+  <div class="property-modal__panel property-modal__panel--detail">
+    <div class="property-modal__header">
+      <h3 id="propertyDetailTitle" th:text="#{properties.detail.title}">
+        Property summary
+      </h3>
+      <button type="button"
+              class="property-modal__close"
+              id="propertyDetailHeaderClose"
+              th:attr="aria-label=#{properties.detail.closeAria}">
+        <svg class="lc"><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="property-modal__body property-modal__body--detail-slide"
+         id="propertyDetailModalBody"></div>
+  </div>
+</div>
+
 <!-- Delete confirmation (opened from JS — never submits without confirm) -->
 <div class="property-modal property-modal--confirm-center"
      id="propertyDeleteConfirmModal"
@@ -555,7 +587,9 @@
     page: /*[[${currentPage}]]*/ 0,
     toastOk: /*[[#{properties.delete.toast.success}]]*/ '',
     toastErr: /*[[#{properties.delete.toast.error}]]*/ '',
-    emptyList: /*[[#{properties.empty}]]*/ ''
+    emptyList: /*[[#{properties.empty}]]*/ '',
+    detailLoading: /*[[#{properties.detail.loading}]]*/ '',
+    detailLoadErr: /*[[#{properties.detail.loadError}]]*/ ''
   };
 </script>
 
@@ -595,11 +629,72 @@
     let pendingDeleteId = null;
     let toastHideTimer;
 
+    const detailModal = document.getElementById('propertyDetailModal');
+    const detailBackdrop = document.getElementById('propertyDetailBackdrop');
+    const detailHeaderClose = document.getElementById('propertyDetailHeaderClose');
+    const detailBody = document.getElementById('propertyDetailModalBody');
+    let detailFocusReturn = null;
+
     function updateBodyModalClass() {
       const addOpen = modal && !modal.hidden;
       const delOpen = deleteModal && !deleteModal.hidden;
-      if (addOpen || delOpen) document.body.classList.add('modal-open');
+      const detailOpen = detailModal && !detailModal.hidden;
+      if (addOpen || delOpen || detailOpen) document.body.classList.add('modal-open');
       else document.body.classList.remove('modal-open');
+    }
+
+    function closeDetailModal() {
+      if (!detailModal) return;
+      detailModal.hidden = true;
+      if (detailBody) detailBody.innerHTML = '';
+      updateBodyModalClass();
+      if (detailFocusReturn && typeof detailFocusReturn.focus === 'function') {
+        window.setTimeout(function () {
+          detailFocusReturn.focus();
+        }, 0);
+      }
+      detailFocusReturn = null;
+    }
+
+    function openDetailModal(triggerBtn, propertyId) {
+      if (!detailModal || !detailBody || !propertyId) return;
+      var ctx = window.__propertiesDeleteCtx || {};
+      var pageNum = ctx.page !== undefined && ctx.page !== null ? ctx.page : 0;
+      detailFocusReturn = triggerBtn || null;
+      detailModal.hidden = false;
+      detailBody.innerHTML = '<p class="property-detail-modal__loading text-muted mb-0">' +
+        (ctx.detailLoading || '') + '</p>';
+      updateBodyModalClass();
+      fetch('/properties/details/' + encodeURIComponent(propertyId) +
+        '?page=' + encodeURIComponent(String(pageNum)), {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html' }
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('fail');
+          return res.text();
+        })
+        .then(function (html) {
+          detailBody.innerHTML = html;
+          window.setTimeout(function () {
+            var closeBtn = detailBody.querySelector('.property-detail-close-btn');
+            if (closeBtn) closeBtn.focus();
+          }, 0);
+        })
+        .catch(function () {
+          detailBody.innerHTML = '<p class="property-detail-modal__error text-danger mb-0">' +
+            (ctx.detailLoadErr || '') + '</p>';
+        });
+    }
+
+    if (detailBackdrop) detailBackdrop.addEventListener('click', closeDetailModal);
+    if (detailHeaderClose) detailHeaderClose.addEventListener('click', closeDetailModal);
+
+    if (detailModal && detailBody) {
+      detailModal.addEventListener('click', function (e) {
+        if (e.target.closest('.property-detail-close-btn')) closeDetailModal();
+      });
     }
 
     if (filterForm && searchInput) {
@@ -766,6 +861,12 @@
 
     if (propertiesList) {
       propertiesList.addEventListener('click', function (event) {
+        var detailBtn = event.target.closest('.property-detail-open');
+        if (detailBtn) {
+          event.preventDefault();
+          openDetailModal(detailBtn, detailBtn.getAttribute('data-property-id'));
+          return;
+        }
         var trig = event.target.closest('.property-delete-trigger');
         if (!trig) return;
         event.preventDefault();
@@ -806,6 +907,11 @@
       if (deleteModal && !deleteModal.hidden) {
         e.preventDefault();
         closeDeleteConfirm();
+        return;
+      }
+      if (detailModal && !detailModal.hidden) {
+        e.preventDefault();
+        closeDetailModal();
         return;
       }
       if (modal && !modal.hidden) {
