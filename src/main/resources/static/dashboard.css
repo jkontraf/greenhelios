@@ -2100,6 +2100,50 @@ canvas {
     white-space: nowrap;
 }
 
+.property-row-card__booking-block {
+    white-space: normal;
+    max-width: min(100%, 220px);
+    margin-left: auto;
+}
+
+.properties-list-v2--grid .property-row-card__booking-block {
+    margin-left: 0;
+    max-width: 100%;
+}
+
+.property-row-card__booking-range {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.35;
+}
+
+.property-row-card__booking-days {
+    font-size: 0.72rem;
+    color: #64748B;
+    margin-top: 4px;
+    line-height: 1.35;
+}
+
+.property-row-card__booking-total {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #059669;
+    margin-top: 6px;
+    line-height: 1.35;
+}
+
+.property-row-card__booking-muted {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #64748B;
+    line-height: 1.35;
+}
+
+.property-row-card__booking-block .property-row-card__due {
+    margin-top: 8px;
+}
+
 .property-row-card__price {
     font-size: 1.1rem;
     font-weight: 800;
@@ -4022,6 +4066,50 @@ body {
     text-align: right;
 }
 
+.property-row-card__booking-block {
+    white-space: normal;
+    max-width: min(100%, 240px);
+    margin-left: auto;
+}
+
+.properties-list-v2--grid .property-row-card__booking-block {
+    margin-left: 0;
+    max-width: 100%;
+}
+
+.property-row-card__booking-range {
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--gh-ink);
+    line-height: 1.35;
+}
+
+.property-row-card__booking-days {
+    font-size: .74rem;
+    color: var(--gh-muted);
+    margin-top: 4px;
+    line-height: 1.35;
+}
+
+.property-row-card__booking-total {
+    font-size: .82rem;
+    font-weight: 800;
+    color: var(--gh-ok);
+    margin-top: 6px;
+    line-height: 1.35;
+}
+
+.property-row-card__booking-muted {
+    font-size: .74rem;
+    font-weight: 600;
+    color: var(--gh-muted);
+    line-height: 1.35;
+}
+
+.property-row-card__booking-block .property-row-card__due {
+    margin-top: 8px;
+}
+
 .property-row-card__price {
     font-size: 1.35rem;
     font-weight: 800;
@@ -4988,6 +5076,7 @@ body {
 [data-theme="dark"] .properties-mini-card__value,
 [data-theme="dark"] .property-row-card__title,
 [data-theme="dark"] .property-row-card__price,
+[data-theme="dark"] .property-row-card__booking-range,
 [data-theme="dark"] .panel-card__title,
 [data-theme="dark"] .table-head__title,
 [data-theme="dark"] .reports-table-main,

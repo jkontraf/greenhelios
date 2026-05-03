@@ -204,10 +204,26 @@
                 </p>
               </div>
 
-              <div class="property-row-card__price-block">
-                <div class="property-row-card__price"
-                     th:text="${property.formattedRevenue}">$4,500</div>
-                <div class="property-row-card__price-sub" th:text="#{properties.footer.per.month}">/mo</div>
+              <div class="property-row-card__price-block property-row-card__booking-block">
+                <th:block th:if="${!property.bookingDateRangeComplete}">
+                  <div class="property-row-card__booking-muted" th:text="#{properties.booking.noDates}">No booking dates</div>
+                </th:block>
+                <th:block th:if="${property.bookingDateRangeComplete}">
+                  <div class="property-row-card__booking-range"
+                       th:text="#{properties.booking.range(${#temporals.format(property.dateFrom, 'dd/MM/yyyy')}, ${#temporals.format(property.dateTo, 'dd/MM/yyyy')})}">
+                    Booked: 12/05/2026 – 17/05/2026
+                  </div>
+                  <div class="property-row-card__booking-days"
+                       th:text="#{properties.booking.days(${property.bookingDayCount})}">5 days</div>
+                  <div th:if="${property.dailyRatePositive}"
+                       class="property-row-card__booking-total"
+                       th:text="#{properties.booking.total(${@moneyFormatting.formatEur(property.bookingTotal)})}">
+                    Booking total: €280.00
+                  </div>
+                  <div th:if="${!property.dailyRatePositive}"
+                       class="property-row-card__booking-muted"
+                       th:text="#{properties.booking.noAmount}">No amount available</div>
+                </th:block>
                 <div class="property-row-card__due"
                      th:switch="${property.status}">
                   <span th:case="'Vacant'" th:text="#{properties.status.available}">Available now</span>
@@ -396,7 +412,7 @@
         </div>
 
         <div class="property-modal__field">
-          <label for="revenue" th:text="#{properties.field.monthlyRevenue}">Monthly Revenue</label>
+          <label for="revenue" th:text="#{properties.field.dailyRate}">Daily rate</label>
           <div class="property-modal__money">
             <span>€</span>
             <input id="revenue" th:field="*{revenue}" type="text"
