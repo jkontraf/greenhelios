@@ -905,6 +905,7 @@ canvas {
 .reports-kpi-grid > .stat-card {
     flex: 1 1 0;
     min-width: 0;
+    min-height: auto;
 }
 
 .reports-kpi__value {
@@ -6723,6 +6724,7 @@ body.modal-open .topbar-profile__menu {
 .reports-kpi-grid > .stat-card {
     flex: 1 1 0;
     min-width: 0;
+    min-height: auto;
 }
 
 .stat-card,
@@ -7265,6 +7267,7 @@ body {
 .reports-kpi-grid > .stat-card {
     flex: 1 1 100%;
     max-width: 100%;
+    min-height: auto;
 }
 
 @media (min-width: 768px) {

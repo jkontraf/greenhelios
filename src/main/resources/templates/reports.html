@@ -148,7 +148,6 @@
           <div class="stat-card__label" th:text="#{reports.kpi.totalRevenue}">Total Revenue</div>
           <div class="stat-card__value reports-kpi__value"
                th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.totalRevenue) : '€0.00'}">€42,593.00</div>
-          <div class="stat-card__meta" th:text="#{reports.kpi.revenueVs}">vs</div>
         </article>
 
         <article class="stat-card">
@@ -158,7 +157,6 @@
           <div class="stat-card__label" th:text="#{reports.kpi.occupancyRate}">Occupancy Rate</div>
           <div class="stat-card__value reports-kpi__value"
                th:text="${reportsSnapshot != null ? reportsSnapshot.occupancyRate + '%' : '0.0%'}">86.4%</div>
-          <div class="stat-card__meta" th:text="#{reports.kpi.avgNightsMeta}">Avg</div>
         </article>
 
         <article class="stat-card">
@@ -168,7 +166,6 @@
           <div class="stat-card__label" th:text="#{reports.kpi.totalExpenses}">Total Expenses</div>
           <div class="stat-card__value reports-kpi__value"
                th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.totalExpenses) : '€0.00'}">€8,240.50</div>
-          <div class="stat-card__meta" th:text="#{reports.kpi.expenseMeta}">Maintenance</div>
         </article>
       </section>
 
