@@ -100,8 +100,8 @@ Use the repo **Dockerfile**. Set **service variables** (names must match exactly
 | `DB_URL` | Full JDBC URL, e.g. `jdbc:postgresql://HOST:PORT/railway?sslmode=require` |
 | `DB_USERNAME` | Database user |
 | `DB_PASSWORD` | Database password |
-| `APP_ADMIN_USERNAME` | Initial admin login email |
-| `APP_ADMIN_PASSWORD` | Strong password for that admin |
+| `APP_ADMIN_USERNAME` | Admin email — also fills **Sign in as demo user** on `/login` |
+| `APP_ADMIN_PASSWORD` | Strong password — on startup (**prod** & **dev**) the app inserts/updates this user in Postgres (needed for Railway demo shortcut) |
 
 Profile pictures are stored in **PostgreSQL** (`user_profile_photos`). No persistent filesystem volume is required on Railway.
 
@@ -119,7 +119,7 @@ mvn test
 
 After the server starts, verify:
 
-1. **Login** — logo should be a gradient swirl (not an empty circle)
+1. **Login** — logo should be a gradient swirl (not an empty circle); **Sign in as demo user** works when Railway `APP_ADMIN_*` vars are set (bootstrap runs on startup)
 2. **Dashboard** — hero shows a property photo w/ carousel arrows/dots; 3 stat cards have colored icon tiles
 3. **Sidebar** — all 7 items show Lucide SVG icons; active item has blue pill background
 4. **Topbar** — shows avatar initial + user name; clicking opens a dropdown with Sign out
@@ -143,6 +143,9 @@ After the server starts, verify:
 
 **Chart.js charts don’t render on Reports**
 → Check the browser console: the `chart.js` CDN is loaded in `reports.html`. If offline, you’ll need to vendor it locally.
+
+**Railway: “Sign in as demo user” fails**
+→ Set **`APP_ADMIN_USERNAME`** + **`APP_ADMIN_PASSWORD`** alongside **`DB_URL`** / **`DB_USERNAME`** / **`DB_PASSWORD`** on the same web service with **`SPRING_PROFILES_ACTIVE=prod`**. Redeploy/restart once; startup creates the admin in the database. If either admin var is missing, logs show `Skipping admin/demo bootstrap`.
 
 **Railway: PostgreSQL driver / “does not accept jdbcUrl”**
 → Confirm `SPRING_PROFILES_ACTIVE=prod` and that **`DB_URL`**, **`DB_USERNAME`**, and **`DB_PASSWORD`** are defined on the **same service** as the web process. The value of `DB_URL` must start with `jdbc:postgresql://` (not `postgres://`, and not the placeholder string `${DB_URL}`).
