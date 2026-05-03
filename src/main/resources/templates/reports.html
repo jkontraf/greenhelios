@@ -25,17 +25,7 @@
 
     <main class="reports-page">
       <div id="reportsPageContext" hidden class="reports-page-context"
-           th:data-delete-url="@{/reports/expenses/delete}"
-           th:data-csrf-parameter="${_csrf.parameterName}"
-           th:data-csrf-token="${_csrf.token}"
-           th:data-range="${reportsSelectedRange}"
-           th:data-month="${reportsSelectedMonth}"
-           th:data-property-id="${reportsSelectedPropertyId != null ? reportsSelectedPropertyId : ''}"
-           th:data-from-date="${reportsFromDate != null ? reportsFromDate : ''}"
-           th:data-to-date="${reportsToDate != null ? reportsToDate : ''}"
-           th:data-tx-query="${reportsTxQuery}"
-           th:data-tx-category="${reportsTxCategory}"
-           th:data-tx-property="${reportsTxProperty}">
+           th:data-transaction-delete-prefix="@{/reports/transactions}">
       </div>
 
       <section class="reports-topbar">
@@ -86,7 +76,6 @@
       <div class="alert alert-danger" role="alert" th:if="${reportsTransactionError != null}" th:text="${reportsTransactionError}">
         Transaction could not be saved.
       </div>
-      <div id="reportsAjaxAlerts" class="reports-ajax-alerts mb-3" aria-live="polite"></div>
       <section class="reports-filters-row reports-filters-row--date-only">
         <div class="reports-date-filters">
           <a class="reports-tab"
@@ -329,7 +318,7 @@
                         th:data-expense-id="${tx.expenseId}"
                         th:attr="aria-label=#{reports.table.deleteAria}">
                   <svg class="lc lc--sm" aria-hidden="true"><use href="#i-trash"/></svg>
-                  <span class="d-none d-sm-inline" th:text="#{reports.table.delete}">Delete</span>
+                  <span class="reports-expense-delete-btn__label" th:text="#{reports.table.delete}">Delete</span>
                 </button>
               </td>
             </tr>
@@ -488,16 +477,28 @@
               type="button"
               th:attr="aria-label=#{reports.delete.closeAria}"><svg class="lc"><use href="#i-close"/></svg></button>
     </div>
-    <div class="property-modal__footer">
-      <button class="btn btn-outline-dark"
-              id="deleteExpenseCancelBtn"
-              type="button"
-              th:text="#{reports.delete.confirmCancel}">Cancel</button>
-      <button class="btn btn-danger"
-              id="deleteExpenseConfirmBtn"
-              type="button"
-              th:text="#{reports.delete.confirmDelete}">Delete</button>
-    </div>
+    <form id="deleteExpenseForm" method="post" action="#">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+      <input type="hidden" name="returnRange" th:value="${reportsSelectedRange}" />
+      <input type="hidden" name="returnMonth" th:value="${reportsSelectedMonth}" />
+      <input type="hidden" name="returnFromDate" th:value="${reportsFromDate}" />
+      <input type="hidden" name="returnToDate" th:value="${reportsToDate}" />
+      <input type="hidden" name="returnPropertyId" th:value="${reportsSelectedPropertyId}" />
+      <input type="hidden" name="returnTxQuery" th:value="${reportsTxQuery}" />
+      <input type="hidden" name="returnTxCategory" th:value="${reportsTxCategory}" />
+      <input type="hidden" name="returnTxProperty" th:value="${reportsTxProperty}" />
+
+      <div class="property-modal__footer">
+        <button class="btn btn-outline-dark"
+                id="deleteExpenseCancelBtn"
+                type="button"
+                th:text="#{reports.delete.confirmCancel}">Cancel</button>
+        <button class="btn btn-danger"
+                id="deleteExpenseConfirmBtn"
+                type="submit"
+                th:text="#{reports.delete.confirmDelete}">Delete</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -532,35 +533,30 @@
     const doughnutEmptyBg = isDark ? 'rgba(255,255,255,0.1)' : '#E5E9F0';
 
     const deleteModal = document.getElementById('deleteExpenseConfirmModal');
+    const deleteForm = document.getElementById('deleteExpenseForm');
     const deleteBackdrop = document.getElementById('deleteExpenseModalBackdrop');
     const deleteDismissBtn = document.getElementById('deleteExpenseDismissBtn');
     const deleteCancelBtn = document.getElementById('deleteExpenseCancelBtn');
     const deleteConfirmBtn = document.getElementById('deleteExpenseConfirmBtn');
 
-    let deleteSubmitting = false;
-    let pendingDeleteId = null;
-    let pendingDeleteRow = null;
     let expenseChartInstance = null;
     let dailyChartInstance = null;
 
     function closeDeleteModal() {
       if (!deleteModal) return;
       deleteModal.hidden = true;
-      pendingDeleteId = null;
-      pendingDeleteRow = null;
       syncBodyModalOpen();
     }
 
-    function openDeleteModal(expenseId, row) {
-      pendingDeleteId = expenseId;
-      pendingDeleteRow = row;
-      if (!deleteModal) return;
+    function openDeleteModal(expenseId) {
+      if (!deleteModal || !deleteForm) return;
+      var root = document.getElementById('reportsPageContext');
+      var prefix = root && root.dataset.transactionDeletePrefix ? String(root.dataset.transactionDeletePrefix) : '';
+      prefix = prefix.replace(/\/?$/, '');
+      deleteForm.action = prefix + '/' + encodeURIComponent(expenseId) + '/delete';
       deleteModal.hidden = false;
       syncBodyModalOpen();
-      if (deleteConfirmBtn) {
-        deleteConfirmBtn.disabled = false;
-        deleteConfirmBtn.focus();
-      }
+      if (deleteConfirmBtn) deleteConfirmBtn.focus();
     }
 
     function openModal() {
@@ -685,65 +681,28 @@
       var t = String(typeInput.value).toUpperCase();
       setType(t === 'EXPENSE' ? 'EXPENSE' : 'INCOME');
     }
-    }
 
     const hasError = /*[[${reportsTransactionError != null}]]*/ false;
     if (hasError && modal) openModal();
 
-    const expenseLegendEmptyMsg = /*[[#{reports.expense.none}]]*/ '';
-    const ajaxDeleteFallbackError = /*[[#{reports.delete.error}]]*/ 'Could not delete the expense.';
+    if (deleteBackdrop) deleteBackdrop.addEventListener('click', closeDeleteModal);
+    if (deleteDismissBtn) deleteDismissBtn.addEventListener('click', closeDeleteModal);
+    if (deleteCancelBtn) deleteCancelBtn.addEventListener('click', closeDeleteModal);
 
-    function escapeHtml(str) {
-      if (str == null || str === undefined) return '';
-      var div = document.createElement('div');
-      div.textContent = String(str);
-      return div.innerHTML;
-    }
+    var expenseTbodyEl = document.getElementById('reportsExpenseTableBody');
+    if (expenseTbodyEl) expenseTbodyEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.reports-expense-delete-btn');
+      if (!btn || !expenseTbodyEl.contains(btn)) return;
+      var idRaw = btn.getAttribute('data-expense-id');
+      if (!idRaw) return;
+      openDeleteModal(idRaw);
+    });
 
-    function flashReportsAjaxAlert(kind, msg) {
-      var host = document.getElementById('reportsAjaxAlerts');
-      if (!host) return;
-      var cls = kind === 'success' ? 'alert-success' : 'alert-danger';
-      host.innerHTML = '<div class="alert ' + cls + ' mb-0" role="alert">' + escapeHtml(msg || '') + '</div>';
-      window.clearTimeout(host._ttl);
-      host._ttl = window.setTimeout(function () { host.innerHTML = ''; }, 8000);
-    }
-
-    function reportsPageDataset() {
-      var root = document.getElementById('reportsPageContext');
-      if (!root) return null;
-      var ds = root.dataset;
-      return {
-        deleteUrl: ds.deleteUrl,
-        csrfParameter: ds.csrfParameter,
-        csrfToken: ds.csrfToken,
-        range: ds.range || 'last30',
-        month: ds.month !== undefined ? ds.month : '',
-        propertyId: ds.propertyId || '',
-        fromDate: ds.fromDate || '',
-        toDate: ds.toDate || '',
-        txQuery: ds.txQuery || '',
-        txCategory: ds.txCategory || '',
-        txProperty: ds.txProperty || ''
-      };
-    }
-
-    function buildExpenseDeletePayload(ctx, expenseId) {
-      var p = new URLSearchParams();
-      p.set(ctx.csrfParameter, ctx.csrfToken);
-      p.set('expenseId', String(expenseId));
-      p.set('range', ctx.range || 'last30');
-      if (ctx.month !== undefined && ctx.month !== null && String(ctx.month).length > 0) {
-        p.set('month', String(ctx.month));
-      }
-      if (ctx.propertyId) p.set('propertyId', String(ctx.propertyId));
-      if (ctx.fromDate) p.set('fromDate', ctx.fromDate);
-      if (ctx.toDate) p.set('toDate', ctx.toDate);
-      if (ctx.txQuery) p.set('txQuery', ctx.txQuery);
-      if (ctx.txCategory) p.set('txCategory', ctx.txCategory);
-      if (ctx.txProperty) p.set('txProperty', ctx.txProperty);
-      return p;
-    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (deleteModal && !deleteModal.hidden) closeDeleteModal();
+      else if (modal && !modal.hidden) closeModal();
+    });
 
     function reconcileExpenseRowsEmptyState() {
       var tbody = document.getElementById('reportsExpenseTableBody');
@@ -753,127 +712,6 @@
       if (n === 0) emptyRow.classList.remove('d-none');
       else emptyRow.classList.add('d-none');
     }
-
-    function patchExpenseDonut(chart, labels, rawValues, noDataLbl, paletteArr, emptyBg) {
-      if (!chart) return;
-      var vals = (rawValues || []).map(function (x) { return Number(x); });
-      var hasData = vals.some(function (v) { return v !== 0; });
-      var lbls = hasData ? (labels || []).slice() : [noDataLbl];
-      chart.data.labels = lbls.slice();
-      chart.data.datasets[0].data = hasData ? vals.slice() : [1];
-      chart.data.datasets[0].backgroundColor = hasData
-        ? lbls.map(function (_, i) { return paletteArr[i % paletteArr.length]; })
-        : [emptyBg];
-      chart.update();
-    }
-
-    function patchDailyFinancialBar(chart, labels, rawVals) {
-      if (!chart) return;
-      var lbls = (labels && labels.length > 0) ? labels.slice() : ['-'];
-      var src = rawVals || [];
-      var vals = lbls.map(function (_, i) { return Math.abs(Number(src[i]) || 0); });
-      var hasDaily = vals.some(function (v) { return v !== 0; });
-      chart.data.labels = lbls;
-      chart.data.datasets[0].data = hasDaily ? vals : lbls.map(function () { return 0; });
-      chart.update();
-    }
-
-    function renderExpenseLegendFromPayload(entries, legendEmpty, emptyLabel) {
-      var wrap = document.getElementById('reportsExpenseLegend');
-      if (!wrap) return;
-      wrap.innerHTML = '';
-      if (legendEmpty || !entries || !entries.length) {
-        wrap.innerHTML = '<div class="reports-legend__row"><span><i class="dot dot--blue"></i> <span>' +
-          escapeHtml(emptyLabel) + '</span></span><strong>€0.00</strong></div>';
-        return;
-      }
-      entries.forEach(function (row) {
-        var div = document.createElement('div');
-        div.className = 'reports-legend__row';
-        div.innerHTML = '<span><i class="dot dot--blue"></i> <span>' + escapeHtml(row.categoryLabel) + '</span></span>' +
-          '<strong>' + escapeHtml(row.amountFormatted) + '</strong>';
-        wrap.appendChild(div);
-      });
-    }
-
-    async function executePendingExpenseDelete() {
-      if (!pendingDeleteId || !pendingDeleteRow || deleteSubmitting) return;
-      var ctx = reportsPageDataset();
-      if (!ctx || !ctx.deleteUrl) {
-        flashReportsAjaxAlert('danger', ajaxDeleteFallbackError);
-        return;
-      }
-      deleteSubmitting = true;
-      if (deleteConfirmBtn) deleteConfirmBtn.disabled = true;
-      try {
-        var fd = buildExpenseDeletePayload(ctx, pendingDeleteId);
-        var res = await fetch(ctx.deleteUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-          },
-          credentials: 'same-origin',
-          body: fd.toString()
-        });
-        var data = null;
-        try {
-          data = await res.json();
-        } catch (e1) {
-          data = null;
-        }
-        if (!data || !data.ok) {
-          flashReportsAjaxAlert('danger', data && data.message ? data.message : ajaxDeleteFallbackError);
-          return;
-        }
-        var rowRemoved = pendingDeleteRow;
-        pendingDeleteRow = null;
-        pendingDeleteId = null;
-        rowRemoved.remove();
-        reconcileExpenseRowsEmptyState();
-        var pag = document.getElementById('reportsExpensePaginationInfo');
-        if (pag && data.paginationText) pag.textContent = data.paginationText;
-        var kRev = document.getElementById('reportsKpiTotalRevenue');
-        if (kRev && data.totalRevenueFormatted) kRev.textContent = data.totalRevenueFormatted;
-        var kOcc = document.getElementById('reportsKpiOccupancy');
-        if (kOcc && data.occupancyRateLabel) kOcc.textContent = data.occupancyRateLabel;
-        var kEx = document.getElementById('reportsKpiTotalExpenses');
-        if (kEx && data.totalExpensesFormatted) kEx.textContent = data.totalExpensesFormatted;
-        renderExpenseLegendFromPayload(data.expenseLegendRows || [], !!data.expenseLegendEmpty, expenseLegendEmptyMsg);
-        patchExpenseDonut(expenseChartInstance, data.expenseChartLabels, data.expenseChartValues,
-            chartNoData, palette, doughnutEmptyBg);
-        patchDailyFinancialBar(dailyChartInstance, data.dailyChartLabels, data.dailyChartValues);
-        flashReportsAjaxAlert('success', data.message || '');
-        closeDeleteModal();
-      } catch (exc) {
-        flashReportsAjaxAlert('danger', ajaxDeleteFallbackError);
-      } finally {
-        deleteSubmitting = false;
-        if (deleteConfirmBtn) deleteConfirmBtn.disabled = false;
-      }
-    }
-
-    if (deleteBackdrop) deleteBackdrop.addEventListener('click', function () { if (!deleteSubmitting) closeDeleteModal(); });
-    if (deleteDismissBtn) deleteDismissBtn.addEventListener('click', function () { if (!deleteSubmitting) closeDeleteModal(); });
-    if (deleteCancelBtn) deleteCancelBtn.addEventListener('click', function () { if (!deleteSubmitting) closeDeleteModal(); });
-    if (deleteConfirmBtn) deleteConfirmBtn.addEventListener('click', function () { executePendingExpenseDelete(); });
-
-    var expenseTbodyEl = document.getElementById('reportsExpenseTableBody');
-    if (expenseTbodyEl) expenseTbodyEl.addEventListener('click', function (ev) {
-      var btn = ev.target.closest('.reports-expense-delete-btn');
-      if (!btn || !expenseTbodyEl.contains(btn)) return;
-      var idRaw = btn.getAttribute('data-expense-id');
-      if (!idRaw) return;
-      var rowEl = btn.closest('tr');
-      openDeleteModal(idRaw, rowEl);
-    });
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape') return;
-      if (deleteModal && !deleteModal.hidden && !deleteSubmitting) closeDeleteModal();
-      else if (modal && !modal.hidden) closeModal();
-    });
 
     const expenseNumsInit = (expenseValues || []).map(function (v) { return Number(v); });
     const hasDataInitExpense = expenseNumsInit.some(function (v) { return v !== 0; });
