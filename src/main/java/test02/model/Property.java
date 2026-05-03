@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.NumberFormat;
+import test02.BookingPricing;
 import test02.MoneyFormatting;
 
 import java.math.BigDecimal;
@@ -123,6 +124,25 @@ public class Property {
 
     public String getFormattedRevenue() {
         return MoneyFormatting.formatPropertyRevenueEur(getRevenue());
+    }
+
+    public boolean isBookingDateRangeComplete() {
+        return dateFrom != null && dateTo != null;
+    }
+
+    public long getBookingDayCount() {
+        return BookingPricing.bookingDays(dateFrom, dateTo);
+    }
+
+    public boolean isDailyRatePositive() {
+        return revenue != null && revenue.signum() > 0;
+    }
+
+    /**
+     * Booking total: {@link #revenue} as daily rate × days between {@code dateFrom} and {@code dateTo}.
+     */
+    public BigDecimal getBookingTotal() {
+        return BookingPricing.calculateBookingTotal(revenue, dateFrom, dateTo);
     }
 
     public LocalDate getDateFrom() { return dateFrom; }
