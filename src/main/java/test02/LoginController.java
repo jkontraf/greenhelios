@@ -23,8 +23,11 @@ public class LoginController {
                 && !(authentication instanceof AnonymousAuthenticationToken)) {
             return "redirect:/dashboard";
         }
-        if (environment.matchesProfiles("dev")) {
-            model.addAttribute("loginDemoUsername", environment.getProperty("app.security.admin.username", ""));
+        // Demo shortcut + “OR” divider match whenever admin creds are configured (dev or prod).
+        // Local default profile is dev; Railway uses prod with APP_ADMIN_* — same template, same UI.
+        String demoUser = environment.getProperty("app.security.admin.username", "");
+        if (demoUser != null && !demoUser.isBlank()) {
+            model.addAttribute("loginDemoUsername", demoUser);
             model.addAttribute("loginDemoPassword", environment.getProperty("app.security.admin.password", ""));
         }
         return "login";

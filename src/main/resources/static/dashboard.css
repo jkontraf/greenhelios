@@ -859,6 +859,10 @@ canvas {
     margin-bottom: 20px;
 }
 
+.reports-filters-row.reports-filters-row--date-only {
+    justify-content: flex-end;
+}
+
 .reports-tabs,
 .reports-date-filters {
     display: flex;
@@ -4294,6 +4298,10 @@ body {
     flex-wrap: wrap;
 }
 
+.reports-filters-row.reports-filters-row--date-only {
+    justify-content: flex-end;
+}
+
 .reports-tabs,
 .reports-date-filters {
     display: inline-flex;
@@ -6793,6 +6801,10 @@ body.modal-open .topbar-profile__menu {
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
+}
+
+.reports-filters-row.reports-filters-row--date-only {
+    justify-content: flex-end;
 }
 
 .properties-filter-form {

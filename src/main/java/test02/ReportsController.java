@@ -47,7 +47,6 @@ public class ReportsController {
     @GetMapping("/reports")
     public String reportsPage(@RequestParam(required = false) Integer month,
                               @RequestParam(defaultValue = "last30") String range,
-                              @RequestParam(defaultValue = "overview") String tab,
                               @RequestParam(required = false) String txQuery,
                               @RequestParam(required = false) String txType,
                               @RequestParam(required = false) String txStatus,
@@ -60,7 +59,6 @@ public class ReportsController {
         User user = currentUserService.resolveAuthenticatedUser(principal);
         int selectedMonth = resolveSelectedMonth(month);
         String selectedRange = resolveRange(range);
-        String selectedTab = resolveTab(tab);
         ReportService.ReportSnapshot snapshot = buildSnapshotForRange(selectedRange, selectedMonth, fromDate, toDate, user.getId(), propertyId);
         String selectedTxType = defaultValue(txType);
         String selectedTxStatus = defaultValue(txStatus);
@@ -68,7 +66,6 @@ public class ReportsController {
         String selectedTxQuery = defaultValue(txQuery);
         List<ReportService.TransactionRow> transactions = filterTransactions(
                 snapshot.recentTransactions(),
-                selectedTab,
                 selectedTxQuery,
                 selectedTxType,
                 selectedTxStatus,
@@ -89,7 +86,6 @@ public class ReportsController {
         model.addAttribute("reportsSelectedPropertyId", snapshot.selectedPropertyId());
         model.addAttribute("reportsSelectedPropertyTitle", snapshot.selectedPropertyTitle());
         model.addAttribute("reportsPaginationText", paginationText);
-        model.addAttribute("reportsSelectedTab", selectedTab);
         model.addAttribute("reportsSelectedRange", selectedRange);
         model.addAttribute("reportsSelectedMonth", selectedMonth);
         model.addAttribute("reportsSelectedMonthName", monthName(selectedMonth, locale));
@@ -127,29 +123,12 @@ public class ReportsController {
         };
     }
 
-    private String resolveTab(String tab) {
-        if (tab == null) {
-            return "overview";
-        }
-        return switch (tab.toLowerCase(Locale.ROOT)) {
-            case "revenue", "occupancy", "expenses" -> tab.toLowerCase(Locale.ROOT);
-            default -> "overview";
-        };
-    }
-
     private List<ReportService.TransactionRow> filterTransactions(List<ReportService.TransactionRow> transactions,
-                                                                  String tab,
                                                                   String query,
                                                                   String type,
                                                                   String status,
                                                                   String property) {
         var filteredTransactions = transactions.stream();
-        if ("revenue".equals(tab)) {
-            filteredTransactions = filteredTransactions.filter(transaction -> "INCOME".equals(transaction.type()));
-        }
-        if ("expenses".equals(tab)) {
-            filteredTransactions = filteredTransactions.filter(transaction -> "EXPENSE".equals(transaction.type()));
-        }
         if (!type.isBlank()) {
             filteredTransactions = filteredTransactions.filter(transaction -> transaction.type().equalsIgnoreCase(type));
         }
