@@ -39,7 +39,11 @@ public class Notification {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "seen", nullable = false)
+    private boolean seen;
+
     public Notification() {
+        this.seen = false;
     }
 
     public Notification(User user, String title, String message, String iconClass, String iconSymbol, LocalDateTime createdAt) {
@@ -49,6 +53,7 @@ public class Notification {
         this.iconClass = iconClass;
         this.iconSymbol = iconSymbol;
         this.createdAt = createdAt;
+        this.seen = false;
     }
 
     public Long getId() {
@@ -105,5 +110,13 @@ public class Notification {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public boolean isSeen() {
+        return seen;
+    }
+
+    public void setSeen(boolean seen) {
+        this.seen = seen;
     }
 }

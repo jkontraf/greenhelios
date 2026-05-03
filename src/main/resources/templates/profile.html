@@ -53,14 +53,23 @@
           <div class="profile-photo-meta">
             <h3 class="profile-section-title" th:text="#{profile.photo.title}">Profile Photo</h3>
             <p class="profile-muted-text" th:text="#{profile.photo.help}">
-              We recommend an image of at least 400×400px.
+              JPG, PNG, or WEBP format, up to 400×400 pixels.
             </p>
+            <p class="profile-photo-inline-error text-danger small mb-0"
+               id="profilePhotoClientError"
+               role="alert"
+               aria-live="polite"
+               hidden></p>
 
             <div class="profile-photo-actions">
               <form class="profile-photo-upload-form"
+                    id="profilePhotoUploadForm"
                     th:action="@{/profile/photo}"
                     method="post"
-                    enctype="multipart/form-data">
+                    enctype="multipart/form-data"
+                    th:attr="data-max-side=${profilePhotoMaxSidePx}"
+                    th:data-msg-dimensions="#{profile.photo.error.dimensionsTooLarge}"
+                    th:data-msg-type="#{profile.photo.error.type}">
                 <input type="hidden"
                        th:name="${_csrf.parameterName}"
                        th:value="${_csrf.token}" />
@@ -69,8 +78,7 @@
                        class="profile-photo-upload-input"
                        type="file"
                        name="profilePhoto"
-                       accept="image/png,image/jpeg,image/webp"
-                       onchange="this.form.submit()"
+                       accept="image/png,image/jpeg,image/jpg,image/webp,.jpg,.jpeg,.png,.webp"
                        th:attr="aria-label=#{profile.upload}" />
               </form>
               <a class="profile-link-btn" th:href="@{/help-center#support-info}" th:text="#{profile.photo.helpLink}">Photo Help</a>
@@ -241,6 +249,73 @@
           toggleChecked();
         }
       });
+    });
+  })();
+
+  (function () {
+    const form = document.getElementById('profilePhotoUploadForm');
+    const input = document.getElementById('profilePhotoInput');
+    const err = document.getElementById('profilePhotoClientError');
+    if (!form || !input || !err) {
+      return;
+    }
+
+    var maxSide = parseInt(form.getAttribute('data-max-side'), 10);
+    if (!(maxSide >= 1)) maxSide = 400;
+    var msgDim = form.getAttribute('data-msg-dimensions') || '';
+    var msgType = form.getAttribute('data-msg-type') || '';
+    var allowedMime = {'image/jpeg': 1, 'image/jpg': 1, 'image/png': 1, 'image/webp': 1};
+
+    function extOk(name) {
+      return /\.(jpe?g|png|webp)$/i.test(name || '');
+    }
+
+    function showError(text) {
+      err.textContent = text;
+      err.hidden = false;
+    }
+
+    function clearError() {
+      err.textContent = '';
+      err.hidden = true;
+    }
+
+    function measureAndSubmit(file) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        if (img.naturalWidth > maxSide || img.naturalHeight > maxSide) {
+          showError(msgDim);
+          input.value = '';
+          return;
+        }
+        clearError();
+        form.submit();
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        showError(msgType);
+        input.value = '';
+      };
+      img.src = url;
+    }
+
+    input.addEventListener('change', function () {
+      clearError();
+      var file = input.files && input.files[0];
+      if (!file) {
+        return;
+      }
+      var type = (file.type || '').toLowerCase();
+      var mimeOk = !!allowedMime[type];
+      var extFallback = (!type || type === 'application/octet-stream') && extOk(file.name);
+      if (!mimeOk && !extFallback) {
+        showError(msgType);
+        input.value = '';
+        return;
+      }
+      measureAndSubmit(file);
     });
   })();
 </script>

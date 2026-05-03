@@ -2,9 +2,12 @@ package test02;
 
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 import test02.model.User;
 import test02.service.CurrentUserService;
 import test02.service.NotificationService;
@@ -30,6 +33,7 @@ public class NotificationsController {
     @GetMapping("/notifications")
     public String notificationsPage(Model model, Principal principal) {
         User user = currentUserService.resolveAuthenticatedUser(principal);
+        notificationService.markAllSeenForUser(user.getId());
         List<NotificationService.NotificationView> notifications = notificationService.getRecentForUser(user.getId());
         int count = notifications.size();
         Locale locale = LocaleContextHolder.getLocale();
@@ -41,5 +45,13 @@ public class NotificationsController {
                 messageSource.getMessage("notifications.count", new Object[]{count}, locale));
 
         return "notifications";
+    }
+
+    @PostMapping("/notifications/mark-read")
+    @ResponseBody
+    public ResponseEntity<Void> markNotificationsRead(Principal principal) {
+        User user = currentUserService.resolveAuthenticatedUser(principal);
+        notificationService.markAllSeenForUser(user.getId());
+        return ResponseEntity.noContent().build();
     }
 }
