@@ -30,7 +30,6 @@
               th:action="@{/reports}"
               method="get"
               th:attr="aria-label=#{reports.selectPropertyAria}">
-          <input type="hidden" name="tab" th:value="${reportsSelectedTab}" />
           <input type="hidden" name="range" th:value="${reportsSelectedRange}" />
           <input type="hidden" name="month" th:value="${reportsSelectedMonth}" />
           <input type="hidden" name="fromDate" th:value="${reportsFromDate}" />
@@ -72,29 +71,10 @@
         Transaction could not be saved.
       </div>
 
-      <section class="reports-filters-row">
-        <div class="reports-tabs">
-          <a class="reports-tab"
-             th:href="@{/reports(tab='overview', range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsFromDate}, toDate=${reportsToDate})}"
-             th:classappend="${reportsSelectedTab == 'overview'} ? ' reports-tab--active' : ''"
-             th:text="#{reports.tab.overview}">Overview</a>
-          <a class="reports-tab"
-             th:href="@{/reports(tab='revenue', range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsFromDate}, toDate=${reportsToDate})}"
-             th:classappend="${reportsSelectedTab == 'revenue'} ? ' reports-tab--active' : ''"
-             th:text="#{reports.tab.revenue}">Revenue</a>
-          <a class="reports-tab"
-             th:href="@{/reports(tab='occupancy', range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsFromDate}, toDate=${reportsToDate})}"
-             th:classappend="${reportsSelectedTab == 'occupancy'} ? ' reports-tab--active' : ''"
-             th:text="#{reports.tab.occupancy}">Occupancy</a>
-          <a class="reports-tab"
-             th:href="@{/reports(tab='expenses', range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, fromDate=${reportsFromDate}, toDate=${reportsToDate})}"
-             th:classappend="${reportsSelectedTab == 'expenses'} ? ' reports-tab--active' : ''"
-             th:text="#{reports.tab.expenses}">Expenses</a>
-        </div>
-
+      <section class="reports-filters-row reports-filters-row--date-only">
         <div class="reports-date-filters">
           <a class="reports-tab"
-             th:href="@{/reports(tab=${reportsSelectedTab}, range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
+             th:href="@{/reports(range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
              th:classappend="${reportsSelectedRange == 'last30'} ? ' reports-tab--active' : ''"
              th:text="#{reports.range.last30}">Last 30 Days</a>
           <button class="reports-icon-square"
@@ -109,7 +89,6 @@
                 th:action="@{/reports}"
                 method="get"
                 th:hidden="${!reportsDateFiltersOpen}">
-            <input type="hidden" name="tab" th:value="${reportsSelectedTab}" />
             <input type="hidden" name="range" value="custom" />
             <input type="hidden" name="month" th:value="${reportsSelectedMonth}" />
             <input type="hidden" name="propertyId" th:value="${reportsSelectedPropertyId}" />
@@ -132,7 +111,7 @@
 
             <div class="properties-filter-panel__actions">
               <a class="btn btn-sm btn-outline-dark"
-                 th:href="@{/reports(tab=${reportsSelectedTab}, range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
+                 th:href="@{/reports(range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
                  th:text="#{reports.clear}">Clear</a>
               <button class="btn btn-sm btn-primary" type="submit" th:text="#{reports.apply}">Apply</button>
             </div>
@@ -198,7 +177,6 @@
           <div class="panel-card__head">
               <div class="panel-card__title" th:text="#{reports.panel.monthlyTitle}">Monthly Financial</div>
             <form class="dashboard-month-form" th:action="@{/reports}" method="get">
-              <input type="hidden" name="tab" th:value="${reportsSelectedTab}" />
               <input type="hidden" name="range" value="month" />
               <input type="hidden" name="propertyId" th:value="${reportsSelectedPropertyId}" />
               <select class="panel-dropdown dashboard-month-select"
@@ -229,7 +207,6 @@
           </div>
 
           <form class="reports-table-tools" th:action="@{/reports}" method="get">
-            <input type="hidden" name="tab" th:value="${reportsSelectedTab}" />
             <input type="hidden" name="range" th:value="${reportsSelectedRange}" />
             <input type="hidden" name="month" th:value="${reportsSelectedMonth}" />
             <input type="hidden" name="propertyId" th:value="${reportsSelectedPropertyId}" />
@@ -287,7 +264,7 @@
 
               <div class="properties-filter-panel__actions">
                 <a class="btn btn-sm btn-outline-dark"
-                   th:href="@{/reports(tab=${reportsSelectedTab}, range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
+                   th:href="@{/reports(range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId})}"
                    th:text="#{reports.clear}">Clear</a>
                 <button class="btn btn-sm btn-primary" type="submit" th:text="#{reports.apply}">Apply</button>
               </div>
