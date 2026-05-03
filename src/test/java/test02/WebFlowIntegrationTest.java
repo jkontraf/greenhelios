@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -42,6 +43,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
@@ -298,6 +300,26 @@ class WebFlowIntegrationTest {
         assertThat(all).hasSize(1);
         assertThat(notificationRepository.findTop50ByUserIdOrderByCreatedAtDescIdDesc(user.getId()))
                 .anyMatch(notification -> "Property Created".equals(notification.getTitle()));
+    }
+
+    @Test
+    @WithMockUser(username = "del-prop-json@test.local", roles = {"ADMIN"})
+    void propertiesDeleteWithJsonAcceptReturnsSuccessFlag() throws Exception {
+        User user = userRepository.save(new User("del-prop-json@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Marked For Delete", "Athens", "Residential",
+                "80 sqm", "Occupied", new BigDecimal("70"), "A", 2, 1, 2,
+                "property-card__image--one", user
+        ));
+
+        mockMvc.perform(post("/properties/delete/" + property.getId())
+                        .with(csrf())
+                        .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                        .param("page", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        assertThat(propertyRepository.findById(property.getId())).isEmpty();
     }
 
     @Test
