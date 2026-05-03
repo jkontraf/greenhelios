@@ -4,6 +4,9 @@ import jakarta.validation.Valid;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -11,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import test02.dto.NotificationType;
 import test02.model.Property;
@@ -21,6 +25,7 @@ import test02.service.PropertyService;
 
 import java.security.Principal;
 import java.util.Locale;
+import java.util.Map;
 
 @Controller
 public class PropertiesController {
@@ -124,11 +129,18 @@ public class PropertiesController {
     }
 
     @PostMapping("/properties/delete/{id}")
-    public String deleteProperty(@PathVariable Long id,
+    public Object deleteProperty(@PathVariable Long id,
                                  @RequestParam(defaultValue = "0") int page,
-                                 Principal principal) {
+                                 Principal principal,
+                                 @RequestHeader(value = HttpHeaders.ACCEPT, required = false) String accept) {
         User user = currentUserService.resolveAuthenticatedUser(principal);
-        propertyService.deleteProperty(id, user.getId());
+        boolean deleted = propertyService.deleteProperty(id, user.getId());
+
+        boolean wantsJson = accept != null && accept.contains(MediaType.APPLICATION_JSON_VALUE);
+        if (wantsJson) {
+            return ResponseEntity.ok(Map.of("success", deleted));
+        }
+
         return "redirect:/properties?page=" + page;
     }
 
