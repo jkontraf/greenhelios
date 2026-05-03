@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriComponentsBuilder;
 import test02.dto.MonthOption;
 import test02.dto.NotificationType;
 import test02.model.User;
@@ -105,6 +106,59 @@ public class ReportsController {
         return "reports";
     }
 
+    private String normalizeReturnRange(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "last30";
+        }
+        return switch (raw.toLowerCase(Locale.ROOT)) {
+            case "month", "custom", "last30" -> raw.toLowerCase(Locale.ROOT);
+            default -> "last30";
+        };
+    }
+
+    /** Preserves Reports filters & date scope after POST redirect (flash does not replay GET query params). */
+    private String buildReportsRedirectUrl(
+            String returnRange,
+            Integer returnMonth,
+            LocalDate returnFromDate,
+            LocalDate returnToDate,
+            Long returnPropertyId,
+            String returnTxQuery,
+            String returnTxType,
+            String returnTxStatus,
+            String returnTxProperty
+    ) {
+        String range = normalizeReturnRange(returnRange);
+        UriComponentsBuilder b = UriComponentsBuilder.fromPath("/reports").queryParam("range", range);
+        if ("month".equals(range) && returnMonth != null && returnMonth >= 1 && returnMonth <= 12) {
+            b.queryParam("month", returnMonth);
+        }
+        if ("custom".equals(range)) {
+            if (returnFromDate != null) {
+                b.queryParam("fromDate", returnFromDate);
+            }
+            if (returnToDate != null) {
+                b.queryParam("toDate", returnToDate);
+            }
+        }
+        if (returnPropertyId != null) {
+            b.queryParam("propertyId", returnPropertyId);
+        }
+        if (returnTxQuery != null && !returnTxQuery.isBlank()) {
+            b.queryParam("txQuery", returnTxQuery);
+        }
+        if (returnTxType != null && !returnTxType.isBlank()) {
+            b.queryParam("txType", returnTxType);
+        }
+        if (returnTxStatus != null && !returnTxStatus.isBlank()) {
+            b.queryParam("txStatus", returnTxStatus);
+        }
+        if (returnTxProperty != null && !returnTxProperty.isBlank()) {
+            b.queryParam("txProperty", returnTxProperty);
+        }
+        return "redirect:" + b.build().toUriString();
+    }
+
     private ReportService.ReportSnapshot buildSnapshotForRange(String range, int selectedMonth, LocalDate fromDate, LocalDate toDate, Long userId, Long propertyId) {
         return switch (range) {
             case "month" -> reportService.buildMonthlySnapshot(selectedMonth, userId, propertyId);
@@ -184,10 +238,30 @@ public class ReportsController {
     @PostMapping("/reports/transactions")
     public String createTransaction(@Valid @ModelAttribute("transactionForm") ReportService.TransactionForm form,
                                     BindingResult bindingResult,
+                                    @RequestParam(required = false) String returnRange,
+                                    @RequestParam(required = false) Integer returnMonth,
+                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate returnFromDate,
+                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate returnToDate,
+                                    @RequestParam(required = false) Long returnPropertyId,
+                                    @RequestParam(required = false) String returnTxQuery,
+                                    @RequestParam(required = false) String returnTxType,
+                                    @RequestParam(required = false) String returnTxStatus,
+                                    @RequestParam(required = false) String returnTxProperty,
                                     RedirectAttributes redirectAttributes,
                                     Principal principal) {
         Locale locale = LocaleContextHolder.getLocale();
         User user = currentUserService.resolveAuthenticatedUser(principal);
+        String redirect = buildReportsRedirectUrl(
+                returnRange,
+                returnMonth,
+                returnFromDate,
+                returnToDate,
+                returnPropertyId,
+                returnTxQuery,
+                returnTxType,
+                returnTxStatus,
+                returnTxProperty
+        );
         if (bindingResult.hasErrors()) {
             redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.transactionForm", bindingResult);
             redirectAttributes.addFlashAttribute("transactionForm", form);
@@ -195,24 +269,28 @@ public class ReportsController {
                     "reportsTransactionError",
                     messageSource.getMessage("reports.flash.validationFailed", null, locale)
             );
-            return "redirect:/reports";
+            return redirect;
         }
 
         ReportService.TransactionCreationResult result = reportService.createTransaction(form, user.getId());
         if (!result.success()) {
             redirectAttributes.addFlashAttribute("transactionForm", form);
-            redirectAttributes.addFlashAttribute("reportsTransactionError", result.message());
-            return "redirect:/reports";
+            redirectAttributes.addFlashAttribute(
+                    "reportsTransactionError",
+                    messageSource.getMessage("reports.flash.transactionFailed", null, locale)
+            );
+            return redirect;
         }
+        String successMessage = messageSource.getMessage("reports.flash.transactionAdded", null, locale);
         notificationService.createNotification(
                 user,
                 "Transaction Added",
-                result.message(),
+                successMessage,
                 NotificationType.TRANSACTION_ADDED
         );
 
-        redirectAttributes.addFlashAttribute("reportsTransactionSuccess", result.message());
-        return "redirect:/reports";
+        redirectAttributes.addFlashAttribute("reportsTransactionSuccess", successMessage);
+        return redirect;
     }
 
     private ReportService.TransactionForm defaultTransactionForm() {

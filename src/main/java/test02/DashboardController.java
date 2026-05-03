@@ -46,7 +46,9 @@ public class DashboardController {
         String selectedPeriod = resolveSelectedPeriod(period);
         int selectedMonth = resolveSelectedMonth(month);
         ReportService.ReportSnapshot snapshot = reportService.buildDashboardSnapshot(selectedPeriod, selectedMonth, user.getId());
-        List<ReportService.TransactionRow> recent = snapshot.recentTransactions() == null ? List.of() : snapshot.recentTransactions();
+        List<ReportService.TransactionRow> recent = snapshot.recentTransactions() == null
+                ? List.of()
+                : snapshot.recentTransactions().stream().limit(5).toList();
 
         Locale locale = LocaleContextHolder.getLocale();
 

@@ -355,6 +355,15 @@
       <input type="hidden"
              th:name="${_csrf.parameterName}"
              th:value="${_csrf.token}" />
+      <input type="hidden" name="returnRange" th:value="${reportsSelectedRange}" />
+      <input type="hidden" name="returnMonth" th:value="${reportsSelectedMonth}" />
+      <input type="hidden" name="returnFromDate" th:value="${reportsFromDate}" />
+      <input type="hidden" name="returnToDate" th:value="${reportsToDate}" />
+      <input type="hidden" name="returnPropertyId" th:value="${reportsSelectedPropertyId}" />
+      <input type="hidden" name="returnTxQuery" th:value="${reportsTxQuery}" />
+      <input type="hidden" name="returnTxType" th:value="${reportsTxType}" />
+      <input type="hidden" name="returnTxStatus" th:value="${reportsTxStatus}" />
+      <input type="hidden" name="returnTxProperty" th:value="${reportsTxProperty}" />
       <input type="hidden" id="transactionTypeInput" th:field="*{type}" />
       <div class="property-modal__body">
 
