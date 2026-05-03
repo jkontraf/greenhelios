@@ -9,8 +9,13 @@ import test02.model.Expense;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
+
+    /** Expense belonging to {@code property.user}; used to enforce tenant ownership on delete. */
+    @EntityGraph(attributePaths = {"property", "property.user"})
+    Optional<Expense> findByIdAndProperty_User_Id(Long id, Long userId);
 
     @EntityGraph(attributePaths = "property")
     List<Expense> findTop50ByPropertyUserIdOrderByDateDescIdDesc(Long userId);
