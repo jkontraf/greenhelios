@@ -21,7 +21,8 @@ public class TopbarModelAdvice {
     }
 
     /**
-     * Profile image URL for the signed-in user (upload, or bundled admin default when applicable).
+     * Profile image URL for the signed-in user: {@code /profile/photo} with cache-busting when stored in Postgres,
+     * or bundled default for the configured admin when no upload exists.
      */
     @ModelAttribute("topbarProfilePhotoUrl")
     public String topbarProfilePhotoUrl(@Nullable Principal principal) {

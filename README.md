@@ -103,7 +103,7 @@ Use the repo **Dockerfile**. Set **service variables** (names must match exactly
 | `APP_ADMIN_USERNAME` | Initial admin login email |
 | `APP_ADMIN_PASSWORD` | Strong password for that admin |
 
-Optional: `APP_UPLOADS_DIR` (defaults to `/var/app/uploads/profile-photos` in the image).
+Profile pictures are stored in **PostgreSQL** (`user_profile_photos`). No persistent filesystem volume is required on Railway.
 
 Health check path: **`/actuator/health`** (see `railway.toml`).  
 If the PostgreSQL driver reports `jdbcUrl, ${DB_URL}`, the **`DB_URL` variable is missing** or **`spring.datasource.url` was set in the dashboard to the literal text `${DB_URL}`** instead of setting **`DB_URL`** to the actual JDBC URL.
