@@ -2624,12 +2624,12 @@ canvas {
 .property-modal__field select,
 .property-modal__field textarea {
     width: 100%;
-    border: 1px solid #E5E7EB;
+    border: 1px solid var(--border-border, var(--gh-border));
     border-radius: 10px;
-    background: #f8fbff;
+    background: var(--card);
     padding: 11px 12px;
     font-size: 0.9rem;
-    color: #111827;
+    color: var(--foreground, var(--gh-ink));
     outline: none;
     box-sizing: border-box;
 }
@@ -2645,15 +2645,15 @@ canvas {
 .property-modal__money {
     display: flex;
     align-items: center;
-    border: 1px solid #E5E7EB;
+    border: 1px solid var(--border-border, var(--gh-border));
     border-radius: 10px;
-    background: #f8fbff;
+    background: var(--card);
     padding: 0 12px;
 }
 
 .property-modal__money span {
     font-weight: 700;
-    color: #111827;
+    color: var(--foreground, var(--gh-ink));
     margin-right: 8px;
 }
 
@@ -2662,6 +2662,8 @@ canvas {
     background: transparent;
     box-shadow: none;
     padding: 11px 0;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .property-modal__money input:focus {
@@ -5032,17 +5034,19 @@ body {
 
 .property-modal__money {
     display: flex;
-    align-items: center;
+    align-items: stretch;
+    padding: 0;
     border: 1px solid var(--gh-border);
     border-radius: 10px;
     overflow: hidden;
+    background: var(--card);
 }
 
 .property-modal__money span {
     padding: 0 12px;
     color: var(--gh-muted);
     font-weight: 600;
-    background: var(--gh-surface-2);
+    background: var(--muted-bg);
     border-right: 1px solid var(--gh-border);
     align-self: stretch;
     display: flex;
@@ -5052,6 +5056,10 @@ body {
 .property-modal__money input {
     border: 0 !important;
     border-radius: 0 !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    background: transparent;
+    padding: 10px 12px !important;
 }
 
 .property-modal__money input:focus {
@@ -5633,9 +5641,34 @@ body {
 [data-theme="dark"] .properties-toolbar-v2__filter,
 [data-theme="dark"] .property-modal__field input,
 [data-theme="dark"] .property-modal__field select,
-[data-theme="dark"] .property-modal__field textarea,
-[data-theme="dark"] .tx-type-toggle button {
+[data-theme="dark"] .property-modal__field textarea {
     background: var(--gh-surface);
+    border-color: var(--gh-border);
+    color: var(--gh-ink);
+}
+
+/* Segmented Income/Expense — do not flatten .is-active with form fields (same specificity wins by order). */
+[data-theme="dark"] .tx-type-toggle button:not(.is-active) {
+    background: var(--gh-surface);
+    border-color: var(--gh-border);
+    color: var(--gh-ink-soft);
+}
+
+[data-theme="dark"] .tx-type-toggle button.is-active {
+    background: var(--gh-primary);
+    border-color: var(--gh-primary);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(0, 200, 150, .28);
+}
+
+[data-theme="dark"] .tx-type-toggle button.is-active:hover {
+    background: var(--gh-primary-600);
+    border-color: var(--gh-primary-600);
+    color: #fff;
+}
+
+[data-theme="dark"] .tx-type-toggle button:not(.is-active):hover {
+    background: rgba(255, 255, 255, .06);
     border-color: var(--gh-border);
     color: var(--gh-ink);
 }
@@ -5649,6 +5682,7 @@ body {
 
 [data-theme="dark"] .property-modal__panel {
     background: var(--gh-surface);
+    color-scheme: dark;
 }
 
 [data-theme="dark"] .property-modal__header,
@@ -5684,10 +5718,20 @@ body {
     color: #fff;
 }
 
+[data-theme="dark"] .property-modal__money {
+    background: var(--gh-surface);
+    border-color: var(--gh-border);
+}
+
 [data-theme="dark"] .property-modal__money span {
-    background: rgba(255, 255, 255, .05);
+    background: var(--gh-surface-2);
     border-right-color: var(--gh-border);
     color: var(--gh-muted);
+}
+
+[data-theme="dark"] .property-modal__money input {
+    background: transparent;
+    color: var(--gh-ink);
 }
 
 [data-theme="dark"] .property-modal__field label {
@@ -6144,8 +6188,6 @@ body {
     height: 112px;
     text-align: center;
     vertical-align: middle;
-}
-    box-shadow: -10px 0 24px rgba(15, 23, 42, 0.10);
 }
 
 .property-modal__body,
@@ -6653,7 +6695,7 @@ body,
 
 .property-modal__panel {
     width: min(276px, 92vw);
-    box-shadow: none;
+    box-shadow: -10px 0 24px rgba(15, 23, 42, 0.10);
 }
 
 .property-modal__header {
@@ -6681,7 +6723,12 @@ body,
     min-height: 38px;
     border-radius: 7px;
     font-size: 0.7rem;
-    background: #f8fafc;
+    background: var(--card);
+}
+
+.property-modal__money input {
+    min-height: 0;
+    background: transparent;
 }
 
 .property-modal__footer {
