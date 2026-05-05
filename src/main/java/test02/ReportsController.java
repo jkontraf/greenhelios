@@ -128,6 +128,13 @@ public class ReportsController {
                         "reports.pagination.expenses.pageRange",
                         new Object[]{displayFromInclusive, displayToInclusive, totalFiltered},
                         locale);
+        String paginationPageOfText =
+                totalFiltered == 0
+                        ? ""
+                        : messageSource.getMessage(
+                                "reports.pagination.expenses.pageOf",
+                                new Object[]{pagedExpenses.size(), sanitizedPage, totalPages},
+                                locale);
 
         model.addAttribute("reportsSnapshot", snapshot);
         model.addAttribute("recentExpenses", pagedExpenses);
@@ -139,6 +146,7 @@ public class ReportsController {
         model.addAttribute("reportsSelectedPropertyId", snapshot.selectedPropertyId());
         model.addAttribute("reportsSelectedPropertyTitle", snapshot.selectedPropertyTitle());
         model.addAttribute("reportsPaginationText", paginationText);
+        model.addAttribute("reportsPaginationPageOfText", paginationPageOfText);
         model.addAttribute("reportsExpensePage", sanitizedPage);
         model.addAttribute("reportsExpensePageSize", RECENT_EXPENSES_PAGE_SIZE);
         model.addAttribute("reportsExpenseTotalFiltered", totalFiltered);

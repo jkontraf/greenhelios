@@ -346,84 +346,80 @@
           </table>
         </div>
 
-        <div id="reportsExpensePaginationInfoBlock" class="reports-pagination reports-pagination--expenses">
-          <div class="reports-pagination__info reports-expense-pager__info" id="reportsExpensePaginationInfo" th:text="${reportsPaginationText}">
+        <section id="reportsExpensePaginationInfoBlock"
+                 class="reports-pagination properties-pagination-v2 reports-expenses-pagination-v2"
+                 th:if="${reportsExpenseShowPagination}">
+          <div class="reports-pagination__info hidden sm:block"
+               id="reportsExpensePaginationInfo"
+               th:text="${reportsPaginationText}">
             Showing 1–10 of 34 expenses
           </div>
 
-          <nav th:if="${reportsExpenseShowPagination}" class="reports-expense-pager__nav"
-               th:attr="aria-label=#{reports.table.recentTitle}">
+          <div class="reports-pagination__info sm:hidden"
+               th:text="${reportsPaginationPageOfText}">
+            Showing 10 expenses on page 1 of 4
+          </div>
+
+          <div class="reports-pagination__controls">
+
             <th:block th:if="${reportsSelectedRange == 'custom'}">
-              <a th:if="${reportsExpenseHasPrevPage}"
-                 class="reports-page-btn reports-page-btn--nav"
+              <a class="reports-page-btn"
+                 th:if="${reportsExpenseHasPrevPage}"
                  th:href="@{/reports(range='custom', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, page=${reportsExpensePrevPage}, fromDate=${reportsFromDate}, toDate=${reportsToDate}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
-                 th:attr="aria-label=#{reports.pagination.previousAria}"
-                 th:text="#{reports.pagination.previous}">Previous</a>
-              <span th:unless="${reportsExpenseHasPrevPage}"
-                    class="reports-page-btn reports-page-btn--nav reports-page-btn--muted"
-                    th:attr="aria-label=#{reports.pagination.previousAria}, aria-disabled=true"
-                    th:text="#{reports.pagination.previous}">Previous</span>
+                 th:attr="aria-label=#{reports.pagination.previousAria}"><svg class="lc lc--sm" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
 
-              <div class="reports-expense-pager__pages" role="list">
-                <th:block th:each="slot : ${reportsExpensePagerSlots}">
-                  <span th:if="${slot.ellipsis}" class="reports-page-dots" aria-hidden="true">…</span>
-                  <a th:unless="${slot.ellipsis}"
-                     role="listitem"
-                     class="reports-page-btn"
-                     th:classappend="${slot.page == reportsExpensePage} ? ' reports-page-btn--active'"
-                     th:href="@{/reports(range='custom', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, page=${slot.page}, fromDate=${reportsFromDate}, toDate=${reportsToDate}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
-                     th:attr="aria-label=${#messages.msg('reports.pagination.pageNumAria', slot.page)}"
-                     th:text="${slot.page}">1</a>
-                </th:block>
-              </div>
+              <th:block th:each="slot : ${reportsExpensePagerSlots}">
+                <span th:if="${slot.ellipsis}"
+                      class="reports-page-dots"
+                      aria-hidden="true">…</span>
+                <span th:if="${!slot.ellipsis && slot.page == reportsExpensePage}"
+                      class="reports-page-btn reports-page-btn--active"
+                      aria-current="page"
+                      th:attr="aria-label=${#messages.msg('reports.pagination.pageNumAria', slot.page)}"
+                      th:text="${slot.page}">2</span>
+                <a th:if="${!slot.ellipsis && slot.page != reportsExpensePage}"
+                   class="reports-page-btn"
+                   th:href="@{/reports(range='custom', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, page=${slot.page}, fromDate=${reportsFromDate}, toDate=${reportsToDate}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
+                   th:attr="aria-label=${#messages.msg('reports.pagination.pageNumAria', slot.page)}"
+                   th:text="${slot.page}">1</a>
+              </th:block>
 
-              <a th:if="${reportsExpenseHasNextPage}"
-                 class="reports-page-btn reports-page-btn--nav"
+              <a class="reports-page-btn"
+                 th:if="${reportsExpenseHasNextPage}"
                  th:href="@{/reports(range='custom', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, page=${reportsExpenseNextPage}, fromDate=${reportsFromDate}, toDate=${reportsToDate}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
-                 th:attr="aria-label=#{reports.pagination.nextAria}"
-                 th:text="#{reports.pagination.next}">Next</a>
-              <span th:unless="${reportsExpenseHasNextPage}"
-                    class="reports-page-btn reports-page-btn--nav reports-page-btn--muted"
-                    th:attr="aria-label=#{reports.pagination.nextAria}, aria-disabled=true"
-                    th:text="#{reports.pagination.next}">Next</span>
+                 th:attr="aria-label=#{reports.pagination.nextAria}"><svg class="lc lc--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
             </th:block>
 
             <th:block th:unless="${reportsSelectedRange == 'custom'}">
-              <a th:if="${reportsExpenseHasPrevPage}"
-                 class="reports-page-btn reports-page-btn--nav"
+              <a class="reports-page-btn"
+                 th:if="${reportsExpenseHasPrevPage}"
                  th:href="@{/reports(range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, page=${reportsExpensePrevPage}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
-                 th:attr="aria-label=#{reports.pagination.previousAria}"
-                 th:text="#{reports.pagination.previous}">Previous</a>
-              <span th:unless="${reportsExpenseHasPrevPage}"
-                    class="reports-page-btn reports-page-btn--nav reports-page-btn--muted"
-                    th:attr="aria-label=#{reports.pagination.previousAria}, aria-disabled=true"
-                    th:text="#{reports.pagination.previous}">Previous</span>
+                 th:attr="aria-label=#{reports.pagination.previousAria}"><svg class="lc lc--sm" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
 
-              <div class="reports-expense-pager__pages" role="list">
-                <th:block th:each="slot : ${reportsExpensePagerSlots}">
-                  <span th:if="${slot.ellipsis}" class="reports-page-dots" aria-hidden="true">…</span>
-                  <a th:unless="${slot.ellipsis}"
-                     role="listitem"
-                     class="reports-page-btn"
-                     th:classappend="${slot.page == reportsExpensePage} ? ' reports-page-btn--active'"
-                     th:href="@{/reports(range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, page=${slot.page}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
-                     th:attr="aria-label=${#messages.msg('reports.pagination.pageNumAria', slot.page)}"
-                     th:text="${slot.page}">1</a>
-                </th:block>
-              </div>
+              <th:block th:each="slot : ${reportsExpensePagerSlots}">
+                <span th:if="${slot.ellipsis}"
+                      class="reports-page-dots"
+                      aria-hidden="true">…</span>
+                <span th:if="${!slot.ellipsis && slot.page == reportsExpensePage}"
+                      class="reports-page-btn reports-page-btn--active"
+                      aria-current="page"
+                      th:attr="aria-label=${#messages.msg('reports.pagination.pageNumAria', slot.page)}"
+                      th:text="${slot.page}">2</span>
+                <a th:if="${!slot.ellipsis && slot.page != reportsExpensePage}"
+                   class="reports-page-btn"
+                   th:href="@{/reports(range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, page=${slot.page}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
+                   th:attr="aria-label=${#messages.msg('reports.pagination.pageNumAria', slot.page)}"
+                   th:text="${slot.page}">1</a>
+              </th:block>
 
-              <a th:if="${reportsExpenseHasNextPage}"
-                 class="reports-page-btn reports-page-btn--nav"
+              <a class="reports-page-btn"
+                 th:if="${reportsExpenseHasNextPage}"
                  th:href="@{/reports(range=${reportsSelectedRange}, month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, page=${reportsExpenseNextPage}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
-                 th:attr="aria-label=#{reports.pagination.nextAria}"
-                 th:text="#{reports.pagination.next}">Next</a>
-              <span th:unless="${reportsExpenseHasNextPage}"
-                    class="reports-page-btn reports-page-btn--nav reports-page-btn--muted"
-                    th:attr="aria-label=#{reports.pagination.nextAria}, aria-disabled=true"
-                    th:text="#{reports.pagination.next}">Next</span>
+                 th:attr="aria-label=#{reports.pagination.nextAria}"><svg class="lc lc--sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
             </th:block>
-          </nav>
-        </div>
+
+          </div>
+        </section>
       </section>
 
       <footer class="page-footer-lite">
