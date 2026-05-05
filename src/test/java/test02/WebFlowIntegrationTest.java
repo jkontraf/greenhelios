@@ -21,6 +21,7 @@ import test02.repository.PropertyRepository;
 import test02.repository.UserProfilePhotoRepository;
 import test02.repository.UserRepository;
 import test02.service.ProfilePhotoService;
+import test02.service.ReportService;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -70,6 +71,9 @@ class WebFlowIntegrationTest {
 
     @Autowired
     private NotificationRepository notificationRepository;
+
+    @Autowired
+    private ReportService reportService;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -185,6 +189,84 @@ class WebFlowIntegrationTest {
         assertThat(incomeRepository.findAll().getFirst().getCategory()).isEqualTo("Other");
         assertThat(notificationRepository.findTop50ByUserIdOrderByCreatedAtDescIdDesc(user.getId()))
                 .anyMatch(notification -> "Transaction Added".equals(notification.getTitle()));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void postReportsExpense_parsesCurrencyAndThousands() throws Exception {
+        User user = userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Expense Parse Apt", "Athens", "Residential",
+                "80 sqm", "Occupied", new BigDecimal("1000"), "A", 2, 1, 2, "property-card__image--one", user
+        ));
+        LocalDate today = LocalDate.now();
+
+        mockMvc.perform(post("/reports/transactions")
+                        .with(csrf())
+                        .param("type", "EXPENSE")
+                        .param("propertyId", property.getId().toString())
+                        .param("category", "Cleaning")
+                        .param("date", today.toString())
+                        .param("amount", "€1.234,56")
+                        .param("description", "EU formatted expense"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("reportsTransactionSuccess"));
+
+        assertThat(expenseRepository.findAll()).hasSize(1);
+        assertThat(expenseRepository.findAll().getFirst().getAmount()).isEqualByComparingTo(new BigDecimal("1234.56"));
+        assertThat(expenseRepository.findAll().getFirst().getCategory()).isEqualTo("Cleaning");
+    }
+
+    @Test
+    @WithMockUser(username = "admin@greenhelios.com", roles = {"ADMIN"})
+    void postReportsExpense_multipleSumToMonthlyDashboardSnapshot() throws Exception {
+        User user = userRepository.save(new User("admin@greenhelios.com", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Totals Apt", "Athens", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("1000"), "A", 2, 1, 2, "property-card__image--one", user
+        ));
+        LocalDate d1 = LocalDate.now().withDayOfMonth(5);
+        LocalDate d2 = LocalDate.now().withDayOfMonth(10);
+
+        mockMvc.perform(post("/reports/transactions")
+                        .with(csrf())
+                        .param("type", "EXPENSE")
+                        .param("propertyId", property.getId().toString())
+                        .param("category", "Cleaning")
+                        .param("date", d1.toString())
+                        .param("amount", "100.25")
+                        .param("description", "Expense one"))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(post("/reports/transactions")
+                        .with(csrf())
+                        .param("type", "EXPENSE")
+                        .param("propertyId", property.getId().toString())
+                        .param("category", "Electricity")
+                        .param("date", d2.toString())
+                        .param("amount", "250,75")
+                        .param("description", "Expense two"))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(expenseRepository.findAll()).hasSize(2);
+
+        int monthValue = LocalDate.now().getMonthValue();
+        var snapshot = reportService.buildDashboardSnapshot("month", monthValue, user.getId());
+        assertThat(snapshot.totalExpenses()).isEqualByComparingTo(new BigDecimal("351.00"));
+
+        mockMvc.perform(post("/reports/transactions")
+                        .with(csrf())
+                        .param("type", "INCOME")
+                        .param("propertyId", property.getId().toString())
+                        .param("category", "Other")
+                        .param("date", d1.plusDays(1).toString())
+                        .param("amount", "500.00")
+                        .param("description", "Rent"))
+                .andExpect(status().is3xxRedirection());
+
+        snapshot = reportService.buildDashboardSnapshot("month", monthValue, user.getId());
+        assertThat(snapshot.totalRevenue()).isEqualByComparingTo(new BigDecimal("500.00"));
+        assertThat(snapshot.netProfit()).isEqualByComparingTo(new BigDecimal("149.00"));
     }
 
     @Test
