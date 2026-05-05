@@ -462,6 +462,37 @@ class WebFlowIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "reports-paged@test.local", roles = {"ADMIN"})
+    void getReports_page2_slicesElevenExpensesToOneRow() throws Exception {
+        User user = userRepository.save(new User("reports-paged@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Paging Villa", "Athens", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("100"), "A", 2, 1, 2, "property-card__image--one", user));
+        YearMonth ym = YearMonth.now();
+        int len = ym.lengthOfMonth();
+        for (int i = 0; i < 11; i++) {
+            int day = Math.min(Math.max(1, 1 + i), len);
+            expenseRepository.save(new Expense("Cleaning", BigDecimal.ONE, ym.atDay(day), "paged-" + i, property));
+        }
+        int mv = ym.getMonthValue();
+        var mvResult = mockMvc.perform(get("/reports")
+                        .param("range", "month")
+                        .param("month", String.valueOf(mv))
+                        .param("page", "2"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reports"))
+                .andExpect(model().attribute("reportsExpensePage", 2))
+                .andExpect(model().attribute("reportsExpenseTotalFiltered", 11L))
+                .andExpect(model().attribute("reportsExpenseShowPagination", true))
+                .andReturn()
+                .getModelAndView();
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> page2Rows = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(mvResult).getModel().get("recentExpenses"));
+        assertThat(page2Rows).hasSize(1);
+    }
+
+    @Test
     @WithMockUser(username = "reports-dash-parity@test.local", roles = {"ADMIN"})
     void getReports_defaultMonth_threeExpensesMatchDashboard_deleteOneLeavesTwoInTableModel() throws Exception {
         User user = userRepository.save(new User("reports-dash-parity@test.local", passwordEncoder.encode("x"), "ADMIN", true));
