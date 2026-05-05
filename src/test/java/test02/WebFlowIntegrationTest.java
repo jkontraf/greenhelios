@@ -160,7 +160,7 @@ class WebFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("reports"))
                 .andExpect(model().attributeExists("reportsSnapshot"))
-                .andExpect(model().attributeExists("reportsTransactions"))
+                .andExpect(model().attributeExists("recentExpenses"))
                 .andExpect(model().attributeExists("reportsExpenseChartData"))
                 .andExpect(model().attributeExists("reportsDailyChartData"))
                 .andExpect(model().attributeExists("transactionForm"));
@@ -185,7 +185,7 @@ class WebFlowIntegrationTest {
                         .param("amount", "250.00")
                         .param("description", "Integration income"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reports?range=last30"));
+                .andExpect(redirectedUrl("/reports?range=month&month=" + LocalDate.now().getMonthValue()));
 
         assertThat(incomeRepository.findAll()).hasSize(1);
         assertThat(incomeRepository.findAll().getFirst().getCategory()).isEqualTo("Other");
@@ -362,7 +362,7 @@ class WebFlowIntegrationTest {
                                         .andReturn()
                                         .getModelAndView())
                         .getModel()
-                        .get("reportsTransactions"));
+                        .get("recentExpenses"));
 
         assertThat(rows).hasSize(3);
     }
@@ -389,7 +389,7 @@ class WebFlowIntegrationTest {
                                         .andReturn()
                                         .getModelAndView())
                         .getModel()
-                        .get("reportsTransactions"));
+                        .get("recentExpenses"));
         assertThat(allRows).hasSize(2);
 
         @SuppressWarnings("unchecked")
@@ -403,7 +403,7 @@ class WebFlowIntegrationTest {
                                         .andReturn()
                                         .getModelAndView())
                         .getModel()
-                        .get("reportsTransactions"));
+                        .get("recentExpenses"));
         assertThat(forA).hasSize(1);
         assertThat(forA.getFirst().propertyTitle()).isEqualTo("Prop A Table");
     }
@@ -429,7 +429,7 @@ class WebFlowIntegrationTest {
                                         .andReturn()
                                         .getModelAndView())
                         .getModel()
-                        .get("reportsTransactions"));
+                        .get("recentExpenses"));
         assertThat(withBounds).hasSize(1);
 
         @SuppressWarnings("unchecked")
@@ -442,7 +442,7 @@ class WebFlowIntegrationTest {
                                         .andReturn()
                                         .getModelAndView())
                         .getModel()
-                        .get("reportsTransactions"));
+                        .get("recentExpenses"));
         assertThat(missingBounds).isEmpty();
 
         @SuppressWarnings("unchecked")
@@ -457,8 +457,65 @@ class WebFlowIntegrationTest {
                                         .andReturn()
                                         .getModelAndView())
                         .getModel()
-                        .get("reportsTransactions"));
+                        .get("recentExpenses"));
         assertThat(searchWithBounds).hasSize(1);
+    }
+
+    @Test
+    @WithMockUser(username = "reports-dash-parity@test.local", roles = {"ADMIN"})
+    void getReports_defaultMonth_threeExpensesMatchDashboard_deleteOneLeavesTwoInTableModel() throws Exception {
+        User user = userRepository.save(new User("reports-dash-parity@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Dashboard Parity Villa", "Athens", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("100"), "A", 2, 1, 2, "property-card__image--one", user));
+        YearMonth ym = YearMonth.now();
+        int len = ym.lengthOfMonth();
+        Expense keep1 = expenseRepository.save(new Expense(
+                "Cleaning", new BigDecimal("11"), ym.atDay(Math.min(5, len)), "parity-one", property));
+        Expense removable = expenseRepository.save(new Expense(
+                "Water", new BigDecimal("22"), ym.atDay(Math.min(15, len)), "parity-two", property));
+        Expense keep3 = expenseRepository.save(new Expense(
+                "Other", new BigDecimal("33"), ym.atDay(len), "parity-three", property));
+
+        int monthValue = ym.getMonthValue();
+        assertThat(reportService.buildDashboardSnapshot("month", monthValue, user.getId()).reportExpenseTransactions())
+                .hasSize(3);
+
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> rowsBefore = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(
+                                mockMvc.perform(get("/reports"))
+                                        .andExpect(status().isOk())
+                                        .andExpect(view().name("reports"))
+                                        .andReturn()
+                                        .getModelAndView())
+                        .getModel()
+                        .get("recentExpenses"));
+        assertThat(rowsBefore).hasSize(3);
+
+        mockMvc.perform(post("/reports/transactions/{id}/delete", removable.getId())
+                        .with(csrf())
+                        .param("returnRange", "month")
+                        .param("returnMonth", String.valueOf(monthValue)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/reports?range=month&month=" + monthValue));
+
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> rowsAfter = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(
+                                mockMvc.perform(get("/reports").param("range", "month").param("month", String.valueOf(monthValue)))
+                                        .andExpect(status().isOk())
+                                        .andReturn()
+                                        .getModelAndView())
+                        .getModel()
+                        .get("recentExpenses"));
+        assertThat(rowsAfter).hasSize(2);
+        assertThat(expenseRepository.findAllById(List.of(keep1.getId(), keep3.getId()))).hasSize(2);
+
+        ReportService.ReportSnapshot dashAfter =
+                reportService.buildDashboardSnapshot("month", monthValue, user.getId());
+        assertThat(dashAfter.reportExpenseTransactions()).hasSize(2);
+        assertThat(dashAfter.totalExpenses()).isEqualByComparingTo(new BigDecimal("44.00"));
     }
 
     @Test
@@ -514,7 +571,7 @@ class WebFlowIntegrationTest {
                         .param("amount", "250.00")
                         .param("description", "Invalid type"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reports?range=last30"));
+                .andExpect(redirectedUrl("/reports?range=month&month=" + LocalDate.now().getMonthValue()));
 
         assertThat(incomeRepository.findAll()).isEmpty();
         assertThat(expenseRepository.findAll()).isEmpty();
@@ -786,7 +843,7 @@ class WebFlowIntegrationTest {
                         .param("amount", "250.00")
                         .param("description", "Cross-owner income"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reports?range=last30"));
+                .andExpect(redirectedUrl("/reports?range=month&month=" + LocalDate.now().getMonthValue()));
 
         assertThat(incomeRepository.findAll()).isEmpty();
         assertThat(ownerA.getEmail()).isEqualTo("owner-a@test.local");
