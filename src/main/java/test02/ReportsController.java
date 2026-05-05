@@ -7,7 +7,9 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,6 +23,7 @@ import test02.service.CurrentUserService;
 import test02.service.NotificationService;
 import test02.service.ReportService;
 
+import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.Month;
@@ -49,6 +52,12 @@ public class ReportsController {
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
         this.messageSource = messageSource;
+    }
+
+    /** Lenient EUR amount parsing ({@code €}, grouping, commas) for {@link ReportService.TransactionForm}. */
+    @InitBinder("transactionForm")
+    public void bindTransactionForm(WebDataBinder binder) {
+        binder.registerCustomEditor(BigDecimal.class, "amount", MoneyFormatting.newAmountPropertyEditor());
     }
 
     @GetMapping("/reports")
@@ -287,7 +296,7 @@ public class ReportsController {
             );
             return redirect;
         }
-        String successMessage = messageSource.getMessage("reports.flash.transactionAdded", null, locale);
+        String successMessage = messageSource.getMessage(successFlashCode(form.type()), null, locale);
         notificationService.createNotification(
                 user,
                 "Transaction Added",
@@ -351,5 +360,12 @@ public class ReportsController {
                 null,
                 ""
         );
+    }
+
+    private static String successFlashCode(String transactionType) {
+        if (transactionType != null && transactionType.trim().equalsIgnoreCase("INCOME")) {
+            return "reports.flash.incomeSaved";
+        }
+        return "reports.flash.expenseSaved";
     }
 }

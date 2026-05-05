@@ -15,8 +15,17 @@ public interface IncomeRepository extends JpaRepository<Income, Long> {
     @EntityGraph(attributePaths = "property")
     List<Income> findTop50ByPropertyUserIdOrderByDateDescIdDesc(Long userId);
 
-    @EntityGraph(attributePaths = "property")
-    List<Income> findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(Long userId, LocalDate from, LocalDate to);
+    @EntityGraph(attributePaths = {"property", "property.user"})
+    @Query("""
+           select i from Income i
+           where i.property.user.id = :userId
+             and i.date >= :from and i.date <= :to
+           order by i.date asc, i.id asc
+           """)
+    List<Income> findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(
+            @Param("userId") Long userId,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
 
     @Query("""
            select coalesce(sum(i.amount), 0)

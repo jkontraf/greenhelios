@@ -20,8 +20,17 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
     @EntityGraph(attributePaths = "property")
     List<Expense> findTop50ByPropertyUserIdOrderByDateDescIdDesc(Long userId);
 
-    @EntityGraph(attributePaths = "property")
-    List<Expense> findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(Long userId, LocalDate from, LocalDate to);
+    @EntityGraph(attributePaths = {"property", "property.user"})
+    @Query("""
+           select e from Expense e
+           where e.property.user.id = :userId
+             and e.date >= :from and e.date <= :to
+           order by e.date asc, e.id asc
+           """)
+    List<Expense> findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(
+            @Param("userId") Long userId,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
 
     @Query("""
            select coalesce(sum(e.amount), 0)

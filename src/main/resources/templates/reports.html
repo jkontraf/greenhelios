@@ -155,6 +155,17 @@
           <div class="stat-card__value reports-kpi__value" id="reportsKpiTotalExpenses"
                th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.totalExpenses) : '€0.00'}">€8,240.50</div>
         </article>
+
+        <article class="stat-card">
+          <div class="stat-card__row">
+            <div class="stat-card__icon stat-card__icon--green"><svg class="lc"><use href="#i-money-bag"/></svg></div>
+          </div>
+          <div class="stat-card__label" th:text="#{reports.kpi.netProfit}">Net Profit</div>
+          <div class="stat-card__value reports-kpi__value" id="reportsKpiNetProfit"
+               th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.netProfit) : '€0.00'}">€0.00</div>
+          <div class="stat-card__meta hidden md:block"
+               th:text="#{reports.kpi.netProfitMeta}">Income minus expenses</div>
+        </article>
       </section>
 
       <section class="charts-grid reports-charts-grid">
@@ -414,7 +425,7 @@
         <div class="property-modal__field">
           <label for="transactionCategory" th:text="#{reports.modal.category}">Category</label>
           <select id="transactionCategory"
-                  name="category"
+                  th:field="*{category}"
                   required
                   th:data-server-value="${transactionForm != null ? transactionForm.category() : ''}">
           </select>
@@ -436,7 +447,14 @@
           <label for="transactionAmount" th:text="#{reports.modal.amount}">Amount</label>
           <div class="property-modal__money">
             <span>€</span>
-            <input id="transactionAmount" type="number" step="0.01" min="0.01" placeholder="0.00" th:field="*{amount}" required />
+            <input id="transactionAmount"
+                   type="text"
+                   inputmode="decimal"
+                   autocomplete="transaction-amount"
+                   placeholder="0.00"
+                   required
+                   th:field="*{amount}"
+                   th:attr="aria-label=#{reports.modal.amount}" />
           </div>
           <span class="text-danger small" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></span>
         </div>

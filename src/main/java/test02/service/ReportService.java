@@ -4,7 +4,6 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import org.springframework.format.annotation.NumberFormat;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import test02.BookingPricing;
@@ -144,6 +143,7 @@ public class ReportService {
         BigDecimal totalRevenue = manualIncomeTotal.add(bookingIncomeTotal);
         BigDecimal totalExpenses = expensesInRange.stream()
                 .map(Expense::getAmount)
+                .map(MoneyFormatting::scaled)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal netProfit = totalRevenue.subtract(totalExpenses);
 
@@ -486,6 +486,9 @@ public class ReportService {
     }
 
     private String normalizeTransactionType(String type) {
+        if (type == null || type.isBlank()) {
+            return "";
+        }
         return type.trim().toUpperCase(Locale.ROOT);
     }
 
@@ -589,7 +592,6 @@ public class ReportService {
             LocalDate date,
             @NotNull(message = "Amount is required")
             @DecimalMin(value = "0.01", message = "Amount must be greater than zero")
-            @NumberFormat(pattern = "#0.00")
             BigDecimal amount,
             String description
     ) {
