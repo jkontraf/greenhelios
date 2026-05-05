@@ -155,6 +155,17 @@
           <div class="stat-card__value reports-kpi__value" id="reportsKpiTotalExpenses"
                th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.totalExpenses) : '€0.00'}">€8,240.50</div>
         </article>
+
+        <article class="stat-card">
+          <div class="stat-card__row">
+            <div class="stat-card__icon stat-card__icon--green"><svg class="lc"><use href="#i-money-bag"/></svg></div>
+          </div>
+          <div class="stat-card__label" th:text="#{reports.kpi.netProfit}">Net Profit</div>
+          <div class="stat-card__value reports-kpi__value" id="reportsKpiNetProfit"
+               th:text="${reportsSnapshot != null ? @moneyFormatting.formatEur(reportsSnapshot.netProfit) : '€0.00'}">€0.00</div>
+          <div class="stat-card__meta hidden md:block"
+               th:text="#{reports.kpi.netProfitMeta}">Income minus expenses</div>
+        </article>
       </section>
 
       <section class="charts-grid reports-charts-grid">
