@@ -1128,9 +1128,77 @@ canvas {
     padding-top: 14px;
 }
 
-.reports-pagination__info {
-    color: var(--muted-foreground);
-    font-size: 0.82rem;
+.reports-pagination--expenses {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.reports-expense-pager__info {
+    text-align: center;
+}
+
+@media (min-width: 640px) {
+    .reports-expense-pager__info {
+        text-align: left;
+    }
+
+    .reports-pagination--expenses {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.reports-expense-pager__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .reports-expense-pager__nav {
+        justify-content: flex-end;
+        width: auto;
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.reports-expense-pager__pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.reports-page-btn--nav {
+    width: auto !important;
+    height: auto !important;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.8rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+
+.reports-page-btn--muted {
+    opacity: 0.42;
+    pointer-events: none;
+    cursor: default;
+}
+
+a.reports-page-btn:not(.reports-page-btn--muted) {
+    text-decoration: none;
 }
 
 @media (max-width: 639.98px) {

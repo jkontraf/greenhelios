@@ -20,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 import test02.dto.MonthOption;
 import test02.dto.NotificationType;
+import test02.dto.ReportsPagerSlot;
 import test02.model.User;
 import test02.service.CurrentUserService;
 import test02.service.NotificationService;
@@ -30,9 +31,11 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.IntStream;
 
 @Controller
@@ -42,6 +45,8 @@ public class ReportsController {
 
     private static final Set<String> REPORT_EXPENSE_CATEGORIES = Set.of(
             "Cleaning", "Maintenance", "Electricity", "Water", "Other");
+
+    private static final int RECENT_EXPENSES_PAGE_SIZE = 10;
 
     private final ReportService reportService;
     private final CurrentUserService currentUserService;
@@ -73,22 +78,20 @@ public class ReportsController {
                               @RequestParam(required = false) Long propertyId,
                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+                              @RequestParam(required = false) Integer page,
                               Model model,
                               Principal principal) {
         User user = currentUserService.resolveAuthenticatedUser(principal);
         int selectedMonth = resolveSelectedMonth(month);
         String selectedRange = resolveRange(range);
-        ReportService.ReportSnapshot snapshot = buildSnapshotForRange(selectedRange, selectedMonth, fromDate, toDate, user.getId(), propertyId);
         String selectedTxProperty = defaultValue(txProperty);
         String selectedTxQuery = defaultValue(txQuery);
         String selectedTxCategory = defaultValue(txCategory);
-        List<ReportService.TransactionRow> rawExpenseRows = snapshot.reportExpenseTransactions();
-        List<ReportService.TransactionRow> expenseRows = filterReportExpenses(
-                rawExpenseRows,
-                selectedTxQuery,
-                selectedTxCategory,
-                selectedTxProperty
-        );
+        FilteredExpenseRowsView filteredView =
+                computeFilteredExpenseRowsView(user.getId(), propertyId, selectedRange, selectedMonth, fromDate, toDate,
+                        selectedTxQuery, selectedTxCategory, selectedTxProperty);
+        ReportService.ReportSnapshot snapshot = filteredView.snapshot();
+        List<ReportService.TransactionRow> expenseRows = filteredView.filteredRows();
 
         logReportsExpenseDebugSnapshot(
                 user.getId(),
@@ -96,7 +99,7 @@ public class ReportsController {
                 selectedRange,
                 selectedMonth,
                 snapshot,
-                rawExpenseRows,
+                snapshot.reportExpenseTransactions(),
                 expenseRows,
                 selectedTxQuery,
                 selectedTxCategory,
@@ -104,12 +107,30 @@ public class ReportsController {
         );
 
         Locale locale = LocaleContextHolder.getLocale();
-        String paginationText = expenseRows.isEmpty()
+
+        long totalFiltered = expenseRows.size();
+        int sanitizedPage = sanitizeExpenseTablePage(page, totalFiltered, RECENT_EXPENSES_PAGE_SIZE);
+
+        List<ReportService.TransactionRow> pagedExpenses =
+                sliceExpensePage(expenseRows, sanitizedPage, RECENT_EXPENSES_PAGE_SIZE);
+
+        int totalPages =
+                totalFiltered == 0 ? 1 : Math.max(1, (int) Math.ceil(totalFiltered / (double) RECENT_EXPENSES_PAGE_SIZE));
+        boolean showPager = totalFiltered > RECENT_EXPENSES_PAGE_SIZE;
+
+        int displayFromInclusive = totalFiltered == 0 ? 0 : (sanitizedPage - 1) * RECENT_EXPENSES_PAGE_SIZE + 1;
+        int displayToInclusive =
+                totalFiltered == 0 ? 0 : Math.min(sanitizedPage * RECENT_EXPENSES_PAGE_SIZE, (int) totalFiltered);
+
+        String paginationText = totalFiltered == 0
                 ? messageSource.getMessage("reports.pagination.expenses.none", null, locale)
-                : messageSource.getMessage("reports.pagination.expenses.text", new Object[]{expenseRows.size()}, locale);
+                : messageSource.getMessage(
+                        "reports.pagination.expenses.pageRange",
+                        new Object[]{displayFromInclusive, displayToInclusive, totalFiltered},
+                        locale);
 
         model.addAttribute("reportsSnapshot", snapshot);
-        model.addAttribute("recentExpenses", expenseRows);
+        model.addAttribute("recentExpenses", pagedExpenses);
         model.addAttribute("reportsExpenseBreakdown", snapshot.expenseBreakdown());
         model.addAttribute("reportsDailyFinancial", snapshot.dailyFinancial());
         model.addAttribute("reportsExpenseChartData", snapshot.expenseChartData());
@@ -118,6 +139,17 @@ public class ReportsController {
         model.addAttribute("reportsSelectedPropertyId", snapshot.selectedPropertyId());
         model.addAttribute("reportsSelectedPropertyTitle", snapshot.selectedPropertyTitle());
         model.addAttribute("reportsPaginationText", paginationText);
+        model.addAttribute("reportsExpensePage", sanitizedPage);
+        model.addAttribute("reportsExpensePageSize", RECENT_EXPENSES_PAGE_SIZE);
+        model.addAttribute("reportsExpenseTotalFiltered", totalFiltered);
+        model.addAttribute("reportsExpenseTotalPages", totalPages);
+        model.addAttribute("reportsExpenseShowPagination", showPager);
+        model.addAttribute("reportsExpensePagerSlots",
+                showPager ? buildPaginationSlots(sanitizedPage, totalPages) : List.<ReportsPagerSlot>of());
+        model.addAttribute("reportsExpenseHasPrevPage", showPager && sanitizedPage > 1);
+        model.addAttribute("reportsExpenseHasNextPage", showPager && sanitizedPage < totalPages);
+        model.addAttribute("reportsExpensePrevPage", showPager ? Math.max(1, sanitizedPage - 1) : 1);
+        model.addAttribute("reportsExpenseNextPage", showPager ? Math.min(totalPages, sanitizedPage + 1) : 1);
         model.addAttribute("reportsSelectedRange", selectedRange);
         model.addAttribute("reportsSelectedMonth", selectedMonth);
         model.addAttribute("reportsSelectedMonthName", monthName(selectedMonth, locale));
@@ -155,7 +187,8 @@ public class ReportsController {
             Long returnPropertyId,
             String returnTxQuery,
             String returnTxCategory,
-            String returnTxProperty
+            String returnTxProperty,
+            Integer returnPage
     ) {
         String ra = normalizeReturnRange(returnRange);
         UriComponentsBuilder b = UriComponentsBuilder.fromPath("/reports").queryParam("range", ra);
@@ -186,6 +219,9 @@ public class ReportsController {
         if (returnTxProperty != null && !returnTxProperty.isBlank()) {
             b.queryParam("txProperty", returnTxProperty);
         }
+        if (returnPage != null && returnPage > 1) {
+            b.queryParam("page", returnPage);
+        }
         return "redirect:" + b.build().toUriString();
     }
 
@@ -195,6 +231,88 @@ public class ReportsController {
             case "custom" -> reportService.buildDateRangeSnapshot(fromDate, toDate, userId, propertyId);
             default -> reportService.buildSnapshot(30, userId, propertyId);
         };
+    }
+
+    /**
+     * Full filtered expense list used for KPI/chart aggregates is already scoped in {@link ReportService.ReportSnapshot}.
+     * This applies only dashboard-style client filters — same list subset we paginate for the table.
+     */
+    private FilteredExpenseRowsView computeFilteredExpenseRowsView(Long userId,
+                                                                   Long propertyId,
+                                                                   String selectedRange,
+                                                                   int selectedMonth,
+                                                                   LocalDate fromDate,
+                                                                   LocalDate toDate,
+                                                                   String txQuery,
+                                                                   String expenseCategoryFilter,
+                                                                   String txPropertyTitle) {
+        ReportService.ReportSnapshot snapshot =
+                buildSnapshotForRange(selectedRange, selectedMonth, fromDate, toDate, userId, propertyId);
+        List<ReportService.TransactionRow> filteredRows = filterReportExpenses(
+                snapshot.reportExpenseTransactions(),
+                txQuery,
+                expenseCategoryFilter,
+                txPropertyTitle
+        );
+        return new FilteredExpenseRowsView(snapshot, filteredRows);
+    }
+
+    private static int sanitizeExpenseTablePage(Integer pageParam, long totalFiltered, int pageSize) {
+        if (totalFiltered <= 0) {
+            return 1;
+        }
+        int maxPage = Math.max(1, (int) Math.ceil(totalFiltered / (double) pageSize));
+        int p = pageParam == null || pageParam < 1 ? 1 : pageParam;
+        return Math.min(p, maxPage);
+    }
+
+    private static Integer normalizedPageQueryParam(Integer pageParam) {
+        return pageParam != null && pageParam > 1 ? pageParam : null;
+    }
+
+    private static List<ReportService.TransactionRow> sliceExpensePage(List<ReportService.TransactionRow> all,
+                                                                       int oneBasedPage,
+                                                                       int pageSize) {
+        int start = (oneBasedPage - 1) * pageSize;
+        if (start >= all.size()) {
+            return List.of();
+        }
+        int end = Math.min(start + pageSize, all.size());
+        return List.copyOf(all.subList(start, end));
+    }
+
+    private List<ReportsPagerSlot> buildPaginationSlots(int currentPage, int totalPages) {
+        if (totalPages <= 1) {
+            return List.of();
+        }
+        if (totalPages <= 9) {
+            return IntStream.rangeClosed(1, totalPages)
+                    .mapToObj(ReportsPagerSlot::number)
+                    .toList();
+        }
+        TreeSet<Integer> nums = new TreeSet<>();
+        nums.add(1);
+        nums.add(totalPages);
+        for (int d = -2; d <= 2; d++) {
+            int candidate = currentPage + d;
+            if (candidate >= 1 && candidate <= totalPages) {
+                nums.add(candidate);
+            }
+        }
+        List<ReportsPagerSlot> out = new ArrayList<>();
+        Integer previous = null;
+        for (int p : nums) {
+            if (previous != null && p - previous > 1) {
+                out.add(ReportsPagerSlot.dots());
+            }
+            out.add(ReportsPagerSlot.number(p));
+            previous = p;
+        }
+        return out;
+    }
+
+    private record FilteredExpenseRowsView(ReportService.ReportSnapshot snapshot,
+                                           List<ReportService.TransactionRow> filteredRows) {
     }
 
     private String resolveRange(String range) {
@@ -396,7 +514,8 @@ public class ReportsController {
                 returnPropertyId,
                 returnTxQuery,
                 returnTxCategory,
-                returnTxProperty
+                returnTxProperty,
+                null
         );
         if (bindingResult.hasErrors()) {
             redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.transactionForm", bindingResult);
@@ -444,10 +563,12 @@ public class ReportsController {
             @RequestParam(required = false) String returnTxQuery,
             @RequestParam(required = false) String returnTxCategory,
             @RequestParam(required = false) String returnTxProperty,
+            @RequestParam(required = false) Integer returnPage,
             RedirectAttributes redirectAttributes,
             Principal principal) {
         Locale locale = LocaleContextHolder.getLocale();
         User user = currentUserService.resolveAuthenticatedUser(principal);
+        Integer pageOnError = normalizedPageQueryParam(returnPage);
         String redirect = buildReportsRedirectUrl(
                 returnRange,
                 returnMonth,
@@ -456,7 +577,8 @@ public class ReportsController {
                 returnPropertyId,
                 returnTxQuery,
                 returnTxCategory,
-                returnTxProperty
+                returnTxProperty,
+                pageOnError
         );
         if (!reportService.deleteManualExpenseOwnedBy(expenseId, user.getId())) {
             redirectAttributes.addFlashAttribute(
@@ -469,7 +591,36 @@ public class ReportsController {
                 "reportsTransactionSuccess",
                 messageSource.getMessage("reports.delete.success", null, locale)
         );
-        return redirect;
+
+        int selectedMonthResolved = resolveSelectedMonth(returnMonth);
+        String returnRangeSafe = returnRange == null || returnRange.isBlank() ? "month" : returnRange;
+        String selectedRangeResolved = resolveRange(returnRangeSafe);
+        FilteredExpenseRowsView remaining = computeFilteredExpenseRowsView(
+                user.getId(),
+                returnPropertyId,
+                selectedRangeResolved,
+                selectedMonthResolved,
+                returnFromDate,
+                returnToDate,
+                defaultValue(returnTxQuery),
+                defaultValue(returnTxCategory),
+                defaultValue(returnTxProperty));
+
+        long newTotalFiltered = remaining.filteredRows().size();
+        int preferredPage =
+                sanitizeExpenseTablePage(returnPage != null ? returnPage : 1, newTotalFiltered, RECENT_EXPENSES_PAGE_SIZE);
+        Integer pageForSuccess = normalizedPageQueryParam(preferredPage);
+        return buildReportsRedirectUrl(
+                returnRange,
+                returnMonth,
+                returnFromDate,
+                returnToDate,
+                returnPropertyId,
+                returnTxQuery,
+                returnTxCategory,
+                returnTxProperty,
+                pageForSuccess
+        );
     }
 
     private ReportService.TransactionForm defaultTransactionForm() {
