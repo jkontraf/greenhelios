@@ -233,6 +233,10 @@
             <input type="hidden" name="range" th:value="${reportsSelectedRange}" />
             <input type="hidden" name="month" th:value="${reportsSelectedMonth}" />
             <input type="hidden" name="propertyId" th:value="${reportsSelectedPropertyId}" />
+            <th:block th:if="${reportsSelectedRange == 'custom'}">
+              <input type="hidden" name="fromDate" th:value="${reportsFromDate}" />
+              <input type="hidden" name="toDate" th:value="${reportsToDate}" />
+            </th:block>
             <div class="reports-transaction-search">
               <span class="reports-transaction-search__icon" aria-hidden="true">
                 <svg class="lc"><use href="#i-search"/></svg>
