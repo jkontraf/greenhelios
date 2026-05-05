@@ -32,6 +32,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -336,6 +337,128 @@ class WebFlowIntegrationTest {
         assertThat(snapshot).isNotNull();
         assertThat(snapshot.toDate()).isEqualTo(LocalDate.now());
         assertThat(snapshot.fromDate()).isEqualTo(LocalDate.now().minusDays(29));
+    }
+
+    @Test
+    @WithMockUser(username = "reports-recent-three@test.local", roles = {"ADMIN"})
+    void getReports_monthListsAllExpensesInRecentTableModel() throws Exception {
+        User user = userRepository.save(new User("reports-recent-three@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Three Row Apt", "Athens", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("100"), "A", 2, 1, 2, "property-card__image--one", user));
+        LocalDate d1 = LocalDate.of(2026, 5, 5);
+        LocalDate d2 = LocalDate.of(2026, 5, 15);
+        LocalDate d3 = LocalDate.of(2026, 5, 25);
+        expenseRepository.save(new Expense("Cleaning", new BigDecimal("10"), d1, "first", property));
+        expenseRepository.save(new Expense("Water", new BigDecimal("20"), d2, "second", property));
+        expenseRepository.save(new Expense("Other", new BigDecimal("30"), d3, "third", property));
+
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> rows = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(
+                                mockMvc.perform(get("/reports").param("range", "month").param("month", "5"))
+                                        .andExpect(status().isOk())
+                                        .andExpect(view().name("reports"))
+                                        .andReturn()
+                                        .getModelAndView())
+                        .getModel()
+                        .get("reportsTransactions"));
+
+        assertThat(rows).hasSize(3);
+    }
+
+    @Test
+    @WithMockUser(username = "reports-recent-props@test.local", roles = {"ADMIN"})
+    void getReports_monthAllPropertiesVsScopedProperty_recentTableModelMatchesFilter() throws Exception {
+        User user = userRepository.save(new User("reports-recent-props@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property a = propertyRepository.save(new Property(
+                null, "Prop A Table", "Athens", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("100"), "A", 2, 1, 2, "property-card__image--one", user));
+        Property b = propertyRepository.save(new Property(
+                null, "Prop B Table", "Athens", "Residential",
+                "90 sqm", "Vacant", new BigDecimal("200"), "A", 2, 1, 2, "property-card__image--one", user));
+        LocalDate d = LocalDate.of(2026, 5, 12);
+        expenseRepository.save(new Expense("Cleaning", new BigDecimal("1"), d, "onlyA", a));
+        expenseRepository.save(new Expense("Cleaning", new BigDecimal("2"), d, "onlyB", b));
+
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> allRows = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(
+                                mockMvc.perform(get("/reports").param("range", "month").param("month", "5"))
+                                        .andExpect(status().isOk())
+                                        .andReturn()
+                                        .getModelAndView())
+                        .getModel()
+                        .get("reportsTransactions"));
+        assertThat(allRows).hasSize(2);
+
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> forA = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(
+                                mockMvc.perform(get("/reports")
+                                                .param("range", "month")
+                                                .param("month", "5")
+                                                .param("propertyId", a.getId().toString()))
+                                        .andExpect(status().isOk())
+                                        .andReturn()
+                                        .getModelAndView())
+                        .getModel()
+                        .get("reportsTransactions"));
+        assertThat(forA).hasSize(1);
+        assertThat(forA.getFirst().propertyTitle()).isEqualTo("Prop A Table");
+    }
+
+    @Test
+    @WithMockUser(username = "reports-custom-table@test.local", roles = {"ADMIN"})
+    void getReports_customRangeWithoutDates_excludesExpenseOutsideLast30WhileExplicitBoundsIncludeIt() throws Exception {
+        User user = userRepository.save(new User("reports-custom-table@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Custom Window Apt", "Athens", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("100"), "A", 2, 1, 2, "property-card__image--one", user));
+        LocalDate oldDay = LocalDate.now().minusDays(40);
+        expenseRepository.save(new Expense("Cleaning", new BigDecimal("15"), oldDay, "ledger note", property));
+
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> withBounds = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(
+                                mockMvc.perform(get("/reports")
+                                                .param("range", "custom")
+                                                .param("fromDate", oldDay.toString())
+                                                .param("toDate", oldDay.toString()))
+                                        .andExpect(status().isOk())
+                                        .andReturn()
+                                        .getModelAndView())
+                        .getModel()
+                        .get("reportsTransactions"));
+        assertThat(withBounds).hasSize(1);
+
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> missingBounds = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(
+                                mockMvc.perform(get("/reports")
+                                                .param("range", "custom")
+                                                .param("txQuery", "ledger"))
+                                        .andExpect(status().isOk())
+                                        .andReturn()
+                                        .getModelAndView())
+                        .getModel()
+                        .get("reportsTransactions"));
+        assertThat(missingBounds).isEmpty();
+
+        @SuppressWarnings("unchecked")
+        List<ReportService.TransactionRow> searchWithBounds = (List<ReportService.TransactionRow>) Objects.requireNonNull(
+                Objects.requireNonNull(
+                                mockMvc.perform(get("/reports")
+                                                .param("range", "custom")
+                                                .param("fromDate", oldDay.toString())
+                                                .param("toDate", oldDay.toString())
+                                                .param("txQuery", "ledger"))
+                                        .andExpect(status().isOk())
+                                        .andReturn()
+                                        .getModelAndView())
+                        .getModel()
+                        .get("reportsTransactions"));
+        assertThat(searchWithBounds).hasSize(1);
     }
 
     @Test
