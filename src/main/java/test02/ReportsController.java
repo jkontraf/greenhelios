@@ -1,6 +1,8 @@
 package test02;
 
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -36,6 +38,8 @@ import java.util.stream.IntStream;
 @Controller
 public class ReportsController {
 
+    private static final Logger log = LoggerFactory.getLogger(ReportsController.class);
+
     private static final Set<String> REPORT_EXPENSE_CATEGORIES = Set.of(
             "Cleaning", "Maintenance", "Electricity", "Water", "Other");
 
@@ -62,7 +66,7 @@ public class ReportsController {
 
     @GetMapping("/reports")
     public String reportsPage(@RequestParam(required = false) Integer month,
-                              @RequestParam(defaultValue = "last30") String range,
+                              @RequestParam(defaultValue = "month") String range,
                               @RequestParam(required = false) String txQuery,
                               @RequestParam(required = false) String txCategory,
                               @RequestParam(required = false) String txProperty,
@@ -78,19 +82,34 @@ public class ReportsController {
         String selectedTxProperty = defaultValue(txProperty);
         String selectedTxQuery = defaultValue(txQuery);
         String selectedTxCategory = defaultValue(txCategory);
+        List<ReportService.TransactionRow> rawExpenseRows = snapshot.reportExpenseTransactions();
         List<ReportService.TransactionRow> expenseRows = filterReportExpenses(
-                snapshot.reportExpenseTransactions(),
+                rawExpenseRows,
                 selectedTxQuery,
                 selectedTxCategory,
                 selectedTxProperty
         );
+
+        logReportsExpenseDebugSnapshot(
+                user.getId(),
+                propertyId,
+                selectedRange,
+                selectedMonth,
+                snapshot,
+                rawExpenseRows,
+                expenseRows,
+                selectedTxQuery,
+                selectedTxCategory,
+                selectedTxProperty
+        );
+
         Locale locale = LocaleContextHolder.getLocale();
         String paginationText = expenseRows.isEmpty()
                 ? messageSource.getMessage("reports.pagination.expenses.none", null, locale)
                 : messageSource.getMessage("reports.pagination.expenses.text", new Object[]{expenseRows.size()}, locale);
 
         model.addAttribute("reportsSnapshot", snapshot);
-        model.addAttribute("reportsTransactions", expenseRows);
+        model.addAttribute("recentExpenses", expenseRows);
         model.addAttribute("reportsExpenseBreakdown", snapshot.expenseBreakdown());
         model.addAttribute("reportsDailyFinancial", snapshot.dailyFinancial());
         model.addAttribute("reportsExpenseChartData", snapshot.expenseChartData());
@@ -119,11 +138,11 @@ public class ReportsController {
 
     private String normalizeReturnRange(String raw) {
         if (raw == null || raw.isBlank()) {
-            return "last30";
+            return "month";
         }
         return switch (raw.toLowerCase(Locale.ROOT)) {
             case "month", "custom", "last30" -> raw.toLowerCase(Locale.ROOT);
-            default -> "last30";
+            default -> "month";
         };
     }
 
@@ -140,8 +159,12 @@ public class ReportsController {
     ) {
         String ra = normalizeReturnRange(returnRange);
         UriComponentsBuilder b = UriComponentsBuilder.fromPath("/reports").queryParam("range", ra);
-        if ("month".equals(ra) && returnMonth != null && returnMonth >= 1 && returnMonth <= 12) {
-            b.queryParam("month", returnMonth);
+        if ("month".equals(ra)) {
+            int effectiveMonth =
+                    returnMonth != null && returnMonth >= 1 && returnMonth <= 12
+                            ? returnMonth
+                            : LocalDate.now().getMonthValue();
+            b.queryParam("month", effectiveMonth);
         }
         if ("custom".equals(ra)) {
             if (returnFromDate != null) {
@@ -175,13 +198,111 @@ public class ReportsController {
     }
 
     private String resolveRange(String range) {
-        if (range == null) {
-            return "last30";
+        if (range == null || range.isBlank()) {
+            return "month";
         }
         return switch (range.toLowerCase(Locale.ROOT)) {
             case "month", "custom", "last30" -> range.toLowerCase(Locale.ROOT);
-            default -> "last30";
+            default -> "month";
         };
+    }
+
+    /** Debug parity with Dashboard: same calendar month scope uses {@link ReportService#buildDashboardSnapshot}. */
+    private void logReportsExpenseDebugSnapshot(
+            Long userId,
+            Long requestPropertyId,
+            String resolvedRange,
+            int resolvedMonth,
+            ReportService.ReportSnapshot snapshot,
+            List<ReportService.TransactionRow> rawExpenseRows,
+            List<ReportService.TransactionRow> filteredExpenseRows,
+            String txQuery,
+            String txCategory,
+            String txProperty
+    ) {
+        if (!log.isDebugEnabled()) {
+            return;
+        }
+        ReportService.ReportSnapshot dashboardTwin =
+                "month".equals(resolvedRange)
+                        ? reportService.buildDashboardSnapshot("month", resolvedMonth, userId)
+                        : null;
+
+        Integer dashboardTwinCount =
+                dashboardTwin == null ? null : dashboardTwin.reportExpenseTransactions().size();
+
+        log.debug(
+                "reportsRecentExpenses DEBUG user={} requestPropertyId={} resolvedRange={} resolvedMonth=[1..12]={} snapshotPropertyId={} dateRange=[{} .. {}] "
+                        + "snapshotTotalExpensesEur={} txFilters query={} category={} propertyTitle={} "
+                        + "rawExpenseCount={} afterFilterCount={} dashboardMonthExpenseCountComparable={}",
+                userId,
+                requestPropertyId,
+                resolvedRange,
+                resolvedMonth,
+                snapshot.selectedPropertyId(),
+                snapshot.fromDate(),
+                snapshot.toDate(),
+                snapshot.totalExpenses(),
+                txQuery,
+                txCategory,
+                txProperty,
+                rawExpenseRows.size(),
+                filteredExpenseRows.size(),
+                dashboardTwinCount == null ? "n/a (range is not calendar month)" : dashboardTwinCount);
+
+        log.debug(
+                "reportsExpenseRows BEFORE client filters (snapshot.reportExpenseTransactions) count={}",
+                rawExpenseRows.size());
+        int i = 0;
+        for (ReportService.TransactionRow r : rawExpenseRows) {
+            log.debug(
+                    "  rawExpense[{}] id={} date={} type={} category={} amount={} property={} status={} descFragment={}",
+                    i++,
+                    r.expenseId(),
+                    r.date(),
+                    r.type(),
+                    r.category(),
+                    r.amount(),
+                    r.propertyTitle(),
+                    r.status(),
+                    r.description() != null ? r.description().substring(0, Math.min(80, r.description().length())) : "");
+        }
+
+        i = 0;
+        log.debug(
+                "reportsExpenseRows AFTER client filters count={}",
+                filteredExpenseRows.size());
+        for (ReportService.TransactionRow r : filteredExpenseRows) {
+            log.debug(
+                    "  filteredExpense[{}] id={} date={} type={} category={}",
+                    i++,
+                    r.expenseId(),
+                    r.date(),
+                    r.type(),
+                    r.category());
+        }
+
+        log.debug(
+                "dashboardTwin reference (calendar month={}, all listings) expense rows:",
+                resolvedMonth);
+        if (dashboardTwin != null && !dashboardTwin.reportExpenseTransactions().isEmpty()) {
+            int j = 0;
+            for (ReportService.TransactionRow r : dashboardTwin.reportExpenseTransactions()) {
+                log.debug(
+                        "  dashMonthExpense[{}] id={} date={} type={} category={} amount={} property={}",
+                        j++,
+                        r.expenseId(),
+                        r.date(),
+                        r.type(),
+                        r.category(),
+                        r.amount(),
+                        r.propertyTitle());
+            }
+        } else if (dashboardTwin != null) {
+            log.debug("  (dashboard month twin has zero expenses)");
+        } else {
+            log.debug("  (skipped: reports range is {}, not calendar month)", resolvedRange);
+        }
     }
 
     private static String canonicalExpenseCategory(String raw) {

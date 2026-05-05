@@ -80,6 +80,10 @@
       <section class="reports-filters-row reports-filters-row--date-only">
         <div class="reports-date-filters">
           <a class="reports-tab"
+             th:href="@{/reports(range='month', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
+             th:classappend="${reportsSelectedRange == 'month'} ? ' reports-tab--active' : ''"
+             th:text="#{reports.range.month}">This month</a>
+          <a class="reports-tab"
              th:href="@{/reports(range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
              th:classappend="${reportsSelectedRange == 'last30'} ? ' reports-tab--active' : ''"
              th:text="#{reports.range.last30}">Last 30 Days</a>
@@ -120,7 +124,7 @@
 
             <div class="properties-filter-panel__actions">
               <a class="btn btn-sm btn-outline-dark"
-                 th:href="@{/reports(range='last30', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
+                 th:href="@{/reports(range='month', month=${reportsSelectedMonth}, propertyId=${reportsSelectedPropertyId}, txQuery=${reportsTxQuery}, txCategory=${reportsTxCategory}, txProperty=${reportsTxProperty})}"
                  th:text="#{reports.clear}">Clear</a>
               <button class="btn btn-sm btn-primary" type="submit" th:text="#{reports.apply}">Apply</button>
             </div>
@@ -309,10 +313,10 @@
             </thead>
             <tbody id="reportsExpenseTableBody">
             <tr id="reportsExpenseEmptyRow"
-                th:classappend="${reportsTransactions != null and !#lists.isEmpty(reportsTransactions)} ? ' d-none' : ''">
+                th:classappend="${recentExpenses != null and !#lists.isEmpty(recentExpenses)} ? ' d-none' : ''">
               <td colspan="7" class="text-center text-muted py-4" th:text="#{reports.table.noExpenses}">No expenses yet</td>
             </tr>
-            <tr th:each="tx : ${reportsTransactions}" th:data-expense-id="${tx.expenseId}">
+            <tr th:each="tx : ${recentExpenses}" th:data-expense-id="${tx.expenseId}">
               <td th:text="${tx.date != null ? #temporals.format(tx.date, 'MMM dd, yyyy') : '-'}">Mar 15, 2024</td>
               <td>
                 <div class="reports-table-main" th:text="${tx.description}">Cleaning supplies</div>
