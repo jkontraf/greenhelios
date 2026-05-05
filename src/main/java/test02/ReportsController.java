@@ -179,7 +179,7 @@ public class ReportsController {
             return "last30";
         }
         return switch (range.toLowerCase(Locale.ROOT)) {
-            case "month", "custom" -> range.toLowerCase(Locale.ROOT);
+            case "month", "custom", "last30" -> range.toLowerCase(Locale.ROOT);
             default -> "last30";
         };
     }

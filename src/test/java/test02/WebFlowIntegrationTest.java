@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -267,6 +268,74 @@ class WebFlowIntegrationTest {
         snapshot = reportService.buildDashboardSnapshot("month", monthValue, user.getId());
         assertThat(snapshot.totalRevenue()).isEqualByComparingTo(new BigDecimal("500.00"));
         assertThat(snapshot.netProfit()).isEqualByComparingTo(new BigDecimal("149.00"));
+    }
+
+    @Test
+    @WithMockUser(username = "reports-month-sum@test.local", roles = {"ADMIN"})
+    void reportService_buildMonthlySnapshot_sumsMultipleExpenseDatesInCalendarMonth() {
+        User user = userRepository.save(new User("reports-month-sum@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property property = propertyRepository.save(new Property(
+                null, "Month Sum Apt", "Athens", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("100"), "A", 2, 1, 2, "property-card__image--one", user));
+
+        YearMonth ym = YearMonth.now();
+        int len = ym.lengthOfMonth();
+        expenseRepository.save(new Expense(
+                "Cleaning", new BigDecimal("10"), ym.atDay(Math.min(3, len)), "e3", property));
+        expenseRepository.save(new Expense(
+                "Water", new BigDecimal("20"), ym.atDay(Math.min(14, len)), "e14", property));
+        expenseRepository.save(new Expense(
+                "Other", new BigDecimal("30"), ym.atDay(len), "eLast", property));
+
+        ReportService.ReportSnapshot snapshot =
+                reportService.buildMonthlySnapshot(ym.getMonthValue(), user.getId(), null);
+
+        assertThat(snapshot.totalExpenses()).isEqualByComparingTo(new BigDecimal("60.00"));
+    }
+
+    @Test
+    @WithMockUser(username = "reports-prop-filter@test.local", roles = {"ADMIN"})
+    void reportService_propertyFilterTotalsOnlyMatchingExpenses() {
+        User user = userRepository.save(new User("reports-prop-filter@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+        Property a = propertyRepository.save(new Property(
+                null, "Only A", "Athens", "Residential",
+                "80 sqm", "Vacant", new BigDecimal("100"), "A", 2, 1, 2, "property-card__image--one", user));
+        Property b = propertyRepository.save(new Property(
+                null, "Only B", "Athens", "Residential",
+                "90 sqm", "Vacant", new BigDecimal("200"), "A", 2, 1, 2, "property-card__image--one", user));
+        YearMonth ym = YearMonth.now();
+        int day = Math.min(10, ym.lengthOfMonth());
+        LocalDate d = ym.atDay(day);
+
+        expenseRepository.save(new Expense("Cleaning", new BigDecimal("5"), d, "on A", a));
+        expenseRepository.save(new Expense("Cleaning", new BigDecimal("7"), d, "on B", b));
+
+        ReportService.ReportSnapshot forA =
+                reportService.buildMonthlySnapshot(ym.getMonthValue(), user.getId(), a.getId());
+        assertThat(forA.totalExpenses()).isEqualByComparingTo(new BigDecimal("5.00"));
+
+        ReportService.ReportSnapshot all =
+                reportService.buildMonthlySnapshot(ym.getMonthValue(), user.getId(), null);
+        assertThat(all.totalExpenses()).isEqualByComparingTo(new BigDecimal("12.00"));
+    }
+
+    @Test
+    @WithMockUser(username = "reports-custom-fallback@test.local", roles = {"ADMIN"})
+    void getReports_customRangeWithoutDates_usesThirtyDayWindowInModelSnapshot() throws Exception {
+        userRepository.save(new User("reports-custom-fallback@test.local", passwordEncoder.encode("x"), "ADMIN", true));
+
+        ReportService.ReportSnapshot snapshot = (ReportService.ReportSnapshot)
+                mockMvc.perform(get("/reports").param("range", "custom"))
+                        .andExpect(status().isOk())
+                        .andExpect(view().name("reports"))
+                        .andReturn()
+                        .getModelAndView()
+                        .getModel()
+                        .get("reportsSnapshot");
+
+        assertThat(snapshot).isNotNull();
+        assertThat(snapshot.toDate()).isEqualTo(LocalDate.now());
+        assertThat(snapshot.fromDate()).isEqualTo(LocalDate.now().minusDays(29));
     }
 
     @Test

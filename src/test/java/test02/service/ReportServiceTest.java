@@ -231,6 +231,31 @@ class ReportServiceTest {
         assertThat(snapshot.dailyFinancial()).hasSize(3);
     }
 
+    @Test
+    void buildDateRangeSnapshot_nullNull_matchesInclusiveLast30Window() {
+        when(propertyRepository.findByUserId(1L)).thenReturn(List.of());
+        when(incomeRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(eq(1L), any(), any())).thenReturn(List.of());
+        when(expenseRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(eq(1L), any(), any())).thenReturn(List.of());
+
+        ReportService.ReportSnapshot snapshot = reportService.buildDateRangeSnapshot(null, null, 1L);
+
+        assertThat(snapshot.toDate()).isEqualTo(LocalDate.now());
+        assertThat(snapshot.fromDate()).isEqualTo(LocalDate.now().minusDays(29));
+    }
+
+    @Test
+    void buildSnapshot_expenseNegativeAmountUsesAbsoluteValueInTotals() {
+        Property property = property(10L, "Villa", "Vacant");
+        when(propertyRepository.findByUserId(1L)).thenReturn(List.of(property));
+        when(incomeRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(eq(1L), any(), any())).thenReturn(List.of());
+        when(expenseRepository.findByPropertyUserIdAndDateBetweenOrderByDateAscIdAsc(eq(1L), any(), any()))
+                .thenReturn(List.of(new Expense("Cleaning", new BigDecimal("-40.00"), LocalDate.now(), "refund style", property)));
+
+        ReportService.ReportSnapshot snapshot = reportService.buildSnapshot(30, 1L);
+
+        assertThat(snapshot.totalExpenses()).isEqualByComparingTo("40.00");
+    }
+
     private Property occupiedProperty(Long id, String title, BigDecimal dailyRate, LocalDate dateFrom, LocalDate dateTo) {
         Property p = property(id, title, "Occupied");
         p.setRevenue(dailyRate);
