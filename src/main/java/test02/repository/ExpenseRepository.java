@@ -41,7 +41,7 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
     BigDecimal sumAmountInRange(@Param("userId") Long userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
     @Query("""
-           select e.category, coalesce(sum(e.amount), 0)
+           select e.category, coalesce(sum(abs(e.amount)), 0)
            from Expense e
            where e.property.user.id = :userId
              and e.date >= :from and e.date <= :to

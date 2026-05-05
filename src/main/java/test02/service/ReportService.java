@@ -4,6 +4,8 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import test02.BookingPricing;
@@ -32,6 +34,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class ReportService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReportService.class);
 
     private static final Set<String> EXPENSE_CATEGORIES = Set.of(
             "Cleaning", "Maintenance", "Electricity", "Water", "Other");
@@ -68,8 +72,33 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public ReportSnapshot buildDateRangeSnapshot(LocalDate from, LocalDate to, Long userId, Long propertyId) {
-        LocalDate safeTo = to == null ? LocalDate.now() : to;
-        LocalDate safeFrom = from == null || from.isAfter(safeTo) ? safeTo : from;
+        LocalDate today = LocalDate.now();
+        /*
+         * MVC passes null when the custom picker is submitted empty; collapsing to {@code safeFrom == safeTo == today}
+         * made KPI totals look like “today only”. Fall back to the same inclusive 30-day window as Last 30.
+         */
+        if (from == null && to == null) {
+            LocalDate fallbackTo = today;
+            LocalDate fallbackFrom = today.minusDays(29);
+            log.debug(
+                    "report date-range request had no boundaries; defaulting user {} propertyFilter {} to last 30 [{} .. {}]",
+                    userId,
+                    propertyId,
+                    fallbackFrom,
+                    fallbackTo);
+            return buildSnapshot(userId, fallbackFrom, fallbackTo, true, propertyId);
+        }
+        LocalDate safeTo = to == null ? today : to;
+        LocalDate safeFrom = from == null ? safeTo.minusDays(29) : from;
+        if (safeFrom.isAfter(safeTo)) {
+            log.debug(
+                    "report date-range inverted [{} .. {}]; clamping user {} propertyFilter {}",
+                    safeFrom,
+                    safeTo,
+                    userId,
+                    propertyId);
+            safeFrom = safeTo;
+        }
         return buildSnapshot(userId, safeFrom, safeTo, true, propertyId);
     }
 
@@ -142,10 +171,26 @@ public class ReportService {
         BigDecimal bookingIncomeTotal = sumBookingIncomeInRange(bookingScope, from, to);
         BigDecimal totalRevenue = manualIncomeTotal.add(bookingIncomeTotal);
         BigDecimal totalExpenses = expensesInRange.stream()
-                .map(Expense::getAmount)
+                .map(e -> e.getAmount() == null ? BigDecimal.ZERO : e.getAmount().abs())
                 .map(MoneyFormatting::scaled)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal netProfit = totalRevenue.subtract(totalExpenses);
+
+        if (log.isDebugEnabled()) {
+            log.debug(
+                    "report aggregates user={} propertyFilter={} [{} .. {}]: incomes={} expenses={} manualIncome={} bookingIncome={} totalRevenue={} totalExpenses={} netProfit={}",
+                    userId,
+                    propertyId,
+                    from,
+                    to,
+                    incomesInRange.size(),
+                    expensesInRange.size(),
+                    manualIncomeTotal,
+                    bookingIncomeTotal,
+                    totalRevenue,
+                    totalExpenses,
+                    netProfit);
+        }
 
         long totalProperties = selectedProperty.isPresent() ? 1 : properties.size();
         long occupiedCount = (selectedProperty.isPresent() ? selectedProperty.stream() : properties.stream())
@@ -308,8 +353,9 @@ public class ReportService {
                 .collect(Collectors.groupingBy(
                         expense -> normalizeExpenseCategory(expense.getCategory()),
                         LinkedHashMap::new,
-                        Collectors.reducing(BigDecimal.ZERO, Expense::getAmount, BigDecimal::add)
-                ));
+                        Collectors.mapping(
+                                e -> e.getAmount() == null ? BigDecimal.ZERO : e.getAmount().abs(),
+                                Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))));
     }
 
     private List<DailyNetAmount> buildDailyFinancial(List<Income> incomes, List<Expense> expenses,
@@ -328,7 +374,7 @@ public class ReportService {
             BigDecimal dailyIncome = dailyManualIncome.add(dailyBookingIncome);
             BigDecimal dailyExpense = expenses.stream()
                     .filter(e -> currentDate.equals(e.getDate()))
-                    .map(Expense::getAmount)
+                    .map(e -> e.getAmount() == null ? BigDecimal.ZERO : e.getAmount().abs())
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             result.add(new DailyNetAmount(formatter.format(currentDate), dailyIncome.subtract(dailyExpense)));
         }
