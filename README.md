@@ -97,7 +97,7 @@ Profile pictures are stored in PostgreSQL (`user_profile_photos`) — no persist
 
 ---
 
-##Run Tests
+## Run Tests
 
 ```bash
 mvn test
@@ -105,7 +105,7 @@ mvn test
 
 ---
 
-##Smoke Test Checklist
+## Smoke Test Checklist
 
 After startup, verify:
 
@@ -120,7 +120,7 @@ After startup, verify:
 
 ---
 
-##Project Structure (UI layer)
+## Project Structure (UI layer)
 
 ```
 src/main/resources/
@@ -146,7 +146,7 @@ src/main/resources/
 
 ---
 
-##Troubleshooting
+## Troubleshooting
 
 | Issue | Fix |
 |-------|-----|
@@ -159,7 +159,7 @@ src/main/resources/
 
 ---
 
-##Tech Stack
+## Tech Stack
 
 - **Backend:** Spring Boot 3.3, Java 21, Spring Security, Spring Data JPA
 - **Frontend:** Thymeleaf, Bootstrap 5, Chart.js, Lucide-style SVG icons
