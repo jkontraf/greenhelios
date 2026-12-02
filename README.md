@@ -1,8 +1,13 @@
-#GreenHelios — Real Estate Web App
+# GreenHelios — Real Estate Web App
+
+> **Team project · University of Derby (Mediterranean College)**
+> I was the **backend developer**: Spring Boot services and REST controllers, Spring Security authentication, the JPA / PostgreSQL data layer and Flyway database migrations.
+> Development commits were pushed from a teammate's account the original repository is [iozark/greenhelios](https://github.com/iozark/greenhelios).
 
 A real estate management web application built with **Spring Boot 3.3 + Java 21 + Thymeleaf + Bootstrap 5**, featuring a fully polished UI layer with dark mode, Chart.js visualizations, SVG icons, and a modern component system.
 
-> **Live demo:** [medteamproject.eu/login](https://www.medteamproject.eu/login)
+> **Live demo:** [medteamproject.eu/login](https://www.medteamproject.eu/login) currently offline. See *Getting Started* below to run it locally.
+
 
 ---
 
