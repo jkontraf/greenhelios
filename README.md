@@ -11,7 +11,7 @@ A real estate management web application built with **Spring Boot 3.3 + Java 21 
 
 ---
 
-##Features
+## Features
 
 - **Spring Security** form-based authentication
 - **Properties CRUD** (user-scoped)
@@ -25,7 +25,7 @@ A real estate management web application built with **Spring Boot 3.3 + Java 21 
 
 ---
 
-##Getting Started
+## Getting Started
 
 ### Requirements
 
@@ -53,7 +53,7 @@ Open [http://localhost:8080](http://localhost:8080)
 
 ---
 
-##Production (PostgreSQL)
+## Production (PostgreSQL)
 
 ```bash
 export SPRING_PROFILES_ACTIVE=prod
@@ -66,7 +66,7 @@ export APP_ADMIN_PASSWORD='<admin_password>'
 mvn spring-boot:run
 ```
 
-###Build JAR
+### Build JAR
 
 ```bash
 mvn clean package -DskipTests
@@ -75,7 +75,7 @@ java -jar target/test02-0.0.1-SNAPSHOT.jar
 
 ---
 
-##Deploy on Railway
+## Deploy on Railway
 
 Use the included `Dockerfile`. Set the following environment variables on your Railway service:
 
